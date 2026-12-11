@@ -85,25 +85,45 @@
         if (days < 0) {
             return {
                 label: `Praženo za ${Math.abs(days)} d`,
-                badgeClass: 'bg-amber-100 text-amber-800 border-amber-200'
+                badgeClass: 'kd-pill kd-pill-accent'
             };
         }
         if (days >= 5 && days <= 30) {
             return {
                 label: `${days} dní od pražení`,
-                badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                badgeClass: 'kd-pill kd-pill-botanical'
             };
         }
         if (days < 5 || days <= 60) {
             return {
                 label: `${days} dní od pražení`,
-                badgeClass: 'bg-amber-100 text-amber-800 border-amber-200'
+                badgeClass: 'kd-pill kd-pill-accent'
             };
         }
         return {
             label: `${days} dní od pražení`,
-            badgeClass: 'bg-slate-100 text-slate-500 border-slate-200'
+            badgeClass: 'kd-pill kd-pill-muted'
         };
+    }
+
+    function toggleAddCoffeeForm(force) {
+        const card = document.getElementById('addCoffeeFormCard');
+        if (!card) return;
+        const show = typeof force === 'boolean' ? force : card.classList.contains('hidden');
+        card.classList.toggle('hidden', !show);
+        if (show) {
+            document.getElementById('newCoffeeName')?.focus();
+        }
+    }
+
+    function toggleAddRoasterForm(force) {
+        const card = document.getElementById('addRoasterFormCard');
+        if (!card) return;
+        const show = typeof force === 'boolean' ? force : card.classList.contains('hidden');
+        card.classList.toggle('hidden', !show);
+        if (show) {
+            document.getElementById('newRoasterName')?.focus();
+        }
     }
 
     function setPhotoPreview(previewEl, dataUrl) {
@@ -266,9 +286,10 @@
         renderCoffees();
         refreshCoffeeSelect();
         updateRoasterSelects();
+        toggleAddCoffeeForm(false);
         KD.updateFilters?.();
         KD.notifyChange?.();
-        KD.showToast?.('Káva uložena do číselníku.', 'success');
+        KD.showToast?.('Káva uložena do zásob.', 'success');
     }
 
     function handleSaveRoaster() {
@@ -303,6 +324,7 @@
 
         renderRoasters();
         updateRoasterSelects();
+        toggleAddRoasterForm(false);
         KD.notifyChange?.();
         KD.showToast?.('Pražírna přidána do seznamu.', 'success');
     }
@@ -363,7 +385,7 @@
 
         const coffees = getCoffees();
         if (!coffees.length) {
-            list.innerHTML = '<div class="text-center text-slate-500 text-sm p-4 bg-white rounded-xl border border-slate-100">Zatím nemáte uloženou žádnou kávu.</div>';
+            list.innerHTML = '<div class="kd-card p-6 text-center text-sm kd-muted">Zatím nemáte uloženou žádnou kávu. Klikněte na Přidat zrno výše.</div>';
             return;
         }
 
@@ -384,7 +406,7 @@
         });
 
         if (!filtered.length) {
-            list.innerHTML = '<div class="text-center text-slate-500 text-sm p-4 bg-white rounded-xl border border-slate-100">Žádná káva neodpovídá zvolenému filtru.</div>';
+            list.innerHTML = '<div class="kd-card p-6 text-center text-sm kd-muted">Žádná káva neodpovídá zvolenému filtru.</div>';
             return;
         }
 
@@ -398,44 +420,59 @@
                 ? (c.remainingGrams != null ? Math.max(0, Number(c.remainingGrams)) : weight)
                 : null;
             const pct = hasWeight ? Math.min(100, Math.max(0, Math.round((remaining / weight) * 100))) : 0;
-            const barColor = pct === 0 ? 'bg-slate-400' : (pct <= 25 ? 'bg-amber-500' : 'bg-emerald-500');
+            const barStyle = pct === 0
+                ? 'background-color: var(--kd-muted);'
+                : (pct <= 25 ? 'background-color: var(--kd-accent);' : 'background-color: var(--kd-botanical);');
             const hasPhoto = typeof c.photo === 'string' && c.photo.startsWith('data:image/');
             const hasPrice = c.price !== null && c.price !== undefined && c.price !== '' && Number.isFinite(Number(c.price));
+            const bandColor = isFinished ? 'var(--kd-border)' : (pct <= 25 && hasWeight ? 'var(--kd-accent)' : 'var(--kd-botanical)');
 
             return `
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 ${isFinished ? 'opacity-75' : ''}">
-                <div class="flex justify-between items-start gap-3">
-                    <div class="flex items-start gap-3 min-w-0 flex-1">
-                        ${hasPhoto ? `<img src="${esc(c.photo)}" alt="${esc(c.name)}" class="w-14 h-14 rounded-lg object-cover shrink-0 border border-slate-200">` : ''}
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="font-bold text-slate-800 truncate">${esc(c.name)}</span>
-                                ${isFinished ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">Dopito</span>' : ''}
-                            </div>
-                            <div class="text-xs text-slate-500 truncate mt-0.5">${esc(c.roaster || '-')}</div>
-                            <div class="flex flex-wrap gap-1.5 mt-2">
-                                ${freshness ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${freshness.badgeClass}">${esc(freshness.label)}</span>` : ''}
-                                ${hasPrice ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${esc(formatAmount(c.price))} Kč</span>` : ''}
+            <div class="kd-card overflow-hidden flex ${isFinished ? 'opacity-75' : ''}">
+                <div class="w-1.5 shrink-0" style="background-color: ${bandColor};"></div>
+                <div class="p-4 flex-1 min-w-0 space-y-2.5">
+                    <div class="flex justify-between items-start gap-3">
+                        <div class="flex items-start gap-3 min-w-0 flex-1">
+                            ${hasPhoto ? `<img src="${esc(c.photo)}" alt="${esc(c.name)}" class="w-14 h-14 rounded-xl object-cover shrink-0 border kd-divider">` : ''}
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="kd-serif font-bold text-base leading-snug truncate">${esc(c.name)}</span>
+                                    ${isFinished ? '<span class="kd-pill kd-pill-muted">Dopito</span>' : ''}
+                                </div>
+                                <div class="text-xs kd-muted truncate mt-0.5">${esc(c.roaster || '-')}</div>
                             </div>
                         </div>
+                        ${!isFinished ? `<button type="button" onclick="KD.startBrewWithCoffee(${idNum})" class="kd-btn kd-btn-accent-soft shrink-0 px-3 py-1.5 rounded-xl font-semibold text-xs whitespace-nowrap">Uvařit</button>` : ''}
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button onclick="KD.toggleCoffeeFinished(${idNum})" class="px-2.5 py-1.5 rounded-lg font-semibold text-xs whitespace-nowrap transition ${isFinished ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}" title="${isFinished ? 'Vrátit mezi aktivní kávy' : 'Označit jako dopité'}">${isFinished ? 'Obnovit' : 'Dopito'}</button>
-                        <button onclick="KD.openEditCoffee(${idNum})" class="text-amber-600 hover:text-amber-800 p-1.5 bg-amber-50 rounded-lg font-semibold text-xs whitespace-nowrap" title="Upravit kávu">✏️</button>
-                        <button onclick="KD.deleteCoffee(${idNum})" class="text-rose-500 hover:text-rose-700 p-1.5 bg-rose-50 rounded-lg font-semibold text-xs whitespace-nowrap" title="Smazat kávu">🗑️</button>
+
+                    ${(freshness || hasPrice) ? `
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        ${freshness ? `<span class="${freshness.badgeClass}">${esc(freshness.label)}</span>` : ''}
+                        ${hasPrice ? `<span class="kd-pill kd-pill-muted kd-num">${esc(formatAmount(c.price))} Kč</span>` : ''}
+                    </div>` : ''}
+
+                    ${hasWeight ? `
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <div class="flex-1 h-1.5 rounded-full overflow-hidden" style="background-color: var(--kd-surface-soft);">
+                                <div class="h-full rounded-full" style="width: ${pct}%; ${barStyle}"></div>
+                            </div>
+                            <span class="text-xs font-semibold kd-num kd-muted whitespace-nowrap">${esc(formatAmount(remaining))} / ${esc(formatAmount(weight))} g</span>
+                        </div>
+                    </div>` : ''}
+
+                    ${c.notes ? `<div class="text-xs kd-muted leading-relaxed">${esc(c.notes)}</div>` : ''}
+
+                    <div class="pt-2 border-t kd-divider flex items-center justify-end gap-1.5">
+                        <button type="button" onclick="KD.toggleCoffeeFinished(${idNum})" class="kd-btn kd-btn-soft px-2.5 py-1 rounded-lg font-semibold text-xs whitespace-nowrap" title="${isFinished ? 'Vrátit mezi aktivní kávy' : 'Označit jako dopité'}">${isFinished ? 'Obnovit' : 'Dopito'}</button>
+                        <button type="button" onclick="KD.openEditCoffee(${idNum})" class="kd-btn kd-btn-soft p-1.5 rounded-lg" title="Upravit kávu" aria-label="Upravit kávu">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                        </button>
+                        <button type="button" onclick="KD.deleteCoffee(${idNum})" class="kd-btn kd-btn-danger-soft p-1.5 rounded-lg" title="Smazat kávu" aria-label="Smazat kávu">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                        </button>
                     </div>
                 </div>
-                ${hasWeight ? `
-                <div class="mt-3">
-                    <div class="flex justify-between text-[11px] font-semibold text-slate-600 mb-1">
-                        <span>Zásoba</span>
-                        <span>zbývá ${esc(formatAmount(remaining))} / ${esc(formatAmount(weight))} g</span>
-                    </div>
-                    <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-                        <div class="${barColor} h-2 rounded-full transition-all" style="width: ${pct}%"></div>
-                    </div>
-                </div>` : ''}
-                ${c.notes ? `<div class="mt-2 text-xs text-slate-600 italic">"${esc(c.notes)}"</div>` : ''}
             </div>`;
         }).join('');
     }
@@ -634,7 +671,7 @@
 
         const sorted = roastersWithAvg.sort((a, b) => b.avgRating - a.avgRating);
         if (!sorted.length) {
-            list.innerHTML = '<div class="text-center text-slate-500 text-sm p-4 bg-white rounded-xl border border-slate-100">Zatím nejsou evidovány žádné pražírny.</div>';
+            list.innerHTML = '<div class="kd-card p-6 text-center text-sm kd-muted">Zatím nejsou evidovány žádné pražírny.</div>';
             return;
         }
 
@@ -642,27 +679,28 @@
             const userRating = (r.ratings && ((uid && r.ratings[uid]) ?? (currentUser && r.ratings[currentUser]))) || 0;
             let stars = '';
             for (let i = 1; i <= 5; i++) {
-                stars += `<span onclick="KD.rateRoaster(${Number(r.id)}, ${i})" class="cursor-pointer text-3xl transition ${userRating >= i ? 'text-amber-500 drop-shadow-sm' : 'text-slate-200 hover:text-amber-300'}">★</span>`;
+                const active = userRating >= i;
+                stars += `<button type="button" onclick="KD.rateRoaster(${Number(r.id)}, ${i})" aria-label="Hodnotit ${i} z 5" class="kd-btn p-1" style="color: ${active ? 'var(--kd-accent)' : 'var(--kd-border)'};"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>`;
             }
 
             return `
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <div class="font-bold text-slate-800 text-lg">${esc(r.name)}</div>
-                        <div class="text-xs text-slate-500 mt-1 flex items-center">
-                            <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                            ${esc(r.location)}
+            <div class="kd-card p-4 space-y-3">
+                <div class="flex justify-between items-start gap-3">
+                    <div class="min-w-0">
+                        <div class="kd-serif font-bold text-base truncate">${esc(r.name)}</div>
+                        <div class="text-xs kd-muted mt-1 flex items-center gap-1">
+                            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                            <span class="truncate">${esc(r.location)}</span>
                         </div>
                     </div>
-                    <div class="text-right">
-                        <div class="text-lg font-bold ${r.avgRating > 0 ? 'text-amber-600' : 'text-slate-400'}">${r.avgRating > 0 ? r.avgRating.toFixed(1) + ' ★' : '-'}</div>
-                        <div class="text-[10px] text-slate-400 uppercase tracking-wider">${r.count} hodnocení</div>
+                    <div class="text-right shrink-0">
+                        <div class="kd-serif text-lg font-bold kd-num ${r.avgRating > 0 ? 'kd-accent-text' : 'kd-muted'}">${r.avgRating > 0 ? r.avgRating.toFixed(1) : '-'}</div>
+                        <div class="text-xs kd-muted kd-num">${r.count} hodnocení</div>
                     </div>
                 </div>
-                <div class="mt-3 bg-slate-50 px-3 py-2 rounded flex justify-between items-center border border-slate-100">
-                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Moje hodnocení</span>
-                    <div class="flex space-x-1">${stars}</div>
+                <div class="pt-2.5 border-t kd-divider flex justify-between items-center">
+                    <span class="text-xs font-semibold kd-muted">Moje hodnocení</span>
+                    <div class="flex items-center">${stars}</div>
                 </div>
             </div>`;
         }).join('');
@@ -708,6 +746,8 @@
         document.getElementById('cPhotoInput')?.addEventListener('change', handleCoffeePhotoChange);
         document.getElementById('saveCoffeeBtn')?.addEventListener('click', handleSaveCoffee);
         document.getElementById('saveRoasterBtn')?.addEventListener('click', handleSaveRoaster);
+        document.getElementById('toggleAddCoffeeBtn')?.addEventListener('click', () => toggleAddCoffeeForm());
+        document.getElementById('toggleAddRoasterBtn')?.addEventListener('click', () => toggleAddRoasterForm());
 
         ['coffeeSearchInput', 'coffeeRoasterFilter', 'coffeeStatusFilter'].forEach(id => {
             const el = document.getElementById(id);
@@ -721,6 +761,8 @@
     }
 
     KD.initBeans = initBeans;
+    KD.toggleAddCoffeeForm = toggleAddCoffeeForm;
+    KD.toggleAddRoasterForm = toggleAddRoasterForm;
     KD.renderCoffees = renderCoffees;
     KD.refreshCoffeeSelect = refreshCoffeeSelect;
     KD.renderRoasters = renderRoasters;

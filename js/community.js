@@ -47,6 +47,14 @@
         return Number.isFinite(n) ? n : null;
     }
 
+    function getInitials(name) {
+        const clean = String(name || '').trim();
+        if (!clean) return 'KD';
+        const parts = clean.split(/[\s._-]+/).filter(Boolean);
+        if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+        return clean.slice(0, 2).toUpperCase();
+    }
+
     function updatePeriodButtonsUI() {
         const map = {
             week: document.getElementById('statsPeriodWeek'),
@@ -55,13 +63,9 @@
         };
         Object.entries(map).forEach(([key, btn]) => {
             if (!btn) return;
-            if (key === statsPeriod) {
-                btn.classList.add('bg-white', 'shadow', 'text-amber-700');
-                btn.classList.remove('text-slate-500', 'hover:text-slate-700');
-            } else {
-                btn.classList.remove('bg-white', 'shadow', 'text-amber-700');
-                btn.classList.add('text-slate-500', 'hover:text-slate-700');
-            }
+            btn.className = key === statsPeriod
+                ? 'kd-seg-btn kd-seg-btn-active w-1/3 py-1.5 text-xs'
+                : 'kd-seg-btn w-1/3 py-1.5 text-xs';
         });
     }
 
@@ -134,13 +138,13 @@
 
         const nowMs = Date.now();
         let cutoff = 0;
-        let periodTitle = '📊 Celkové statistiky';
+        let periodTitle = 'Celkové statistiky';
         if (statsPeriod === 'week') {
             cutoff = nowMs - 7 * 24 * 60 * 60 * 1000;
-            periodTitle = '📊 Posledních 7 dní';
+            periodTitle = 'Posledních 7 dní';
         } else if (statsPeriod === 'month') {
             cutoff = nowMs - 30 * 24 * 60 * 60 * 1000;
-            periodTitle = '📊 Posledních 30 dní';
+            periodTitle = 'Posledních 30 dní';
         }
 
         const inPeriod = (entry) => {
@@ -220,46 +224,46 @@
             }))
             .sort((a, b) => (b.avgSat ?? -1) - (a.avgSat ?? -1) || b.count - a.count);
 
-        const renderTopList = (title, icon, items, emptyText) => {
+        const renderTopList = (title, items, emptyText) => {
             if (!items.length) {
                 return `
-                <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
-                    <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">${icon} ${title}</div>
-                    <div class="text-xs text-slate-400">${emptyText}</div>
+                <div class="kd-soft rounded-xl p-3">
+                    <div class="text-xs font-bold kd-muted mb-1">${title}</div>
+                    <div class="text-xs kd-muted">${emptyText}</div>
                 </div>`;
             }
             const rowsHtml = items.map(([name, cnt], idx) => `
                 <div class="flex items-center justify-between text-xs py-0.5 gap-2">
-                    <span class="truncate text-slate-700"><span class="font-bold text-amber-700 mr-1">${idx + 1}.</span>${esc(name)}</span>
-                    <span class="shrink-0 font-bold text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200 text-[10px]">${cnt}×</span>
+                    <span class="truncate"><span class="font-bold kd-accent-text kd-num mr-1.5">${idx + 1}.</span>${esc(name)}</span>
+                    <span class="shrink-0 font-bold kd-muted kd-num">${cnt}×</span>
                 </div>`).join('');
             return `
-            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
-                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">${icon} ${title}</div>
+            <div class="kd-soft rounded-xl p-3">
+                <div class="text-xs font-bold kd-muted mb-1.5">${title}</div>
                 <div class="space-y-1">${rowsHtml}</div>
             </div>`;
         };
 
         const methodSatisfactionHtml = methodRows.length ? `
-            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
-                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-2">☕ Spokojenost podle metody</div>
+            <div class="kd-soft rounded-xl p-3">
+                <div class="text-xs font-bold kd-muted mb-2">Spokojenost podle metody</div>
                 <div class="space-y-2">
                     ${methodRows.map((m) => {
                         const pct = m.avgSat !== null ? m.avgSat : 0;
                         const satColor = m.avgSat === null
-                            ? 'text-slate-400'
-                            : (pct >= 70 ? 'text-emerald-600' : (pct <= 30 ? 'text-rose-600' : 'text-amber-600'));
-                        const barColor = m.avgSat === null
-                            ? 'bg-slate-300'
-                            : (pct >= 70 ? 'bg-emerald-500' : (pct <= 30 ? 'bg-rose-500' : 'bg-amber-500'));
+                            ? 'kd-muted'
+                            : (pct >= 70 ? 'kd-botanical-text' : (pct <= 30 ? 'kd-danger-text' : 'kd-accent-text'));
+                        const barStyle = m.avgSat === null
+                            ? 'background-color: var(--kd-border);'
+                            : (pct >= 70 ? 'background-color: var(--kd-botanical);' : (pct <= 30 ? 'background-color: var(--kd-danger);' : 'background-color: var(--kd-accent);'));
                         return `
                         <div>
-                            <div class="flex justify-between items-center text-xs mb-0.5 gap-2">
-                                <span class="font-semibold text-slate-700 truncate">${esc(m.method)} <span class="text-[10px] font-normal text-slate-400">(${m.count}×)</span></span>
-                                <span class="font-bold shrink-0 ${satColor}">${m.avgSat !== null ? m.avgSat + '%' : '-'}</span>
+                            <div class="flex justify-between items-center text-xs mb-1 gap-2">
+                                <span class="font-semibold truncate">${esc(m.method)} <span class="font-normal kd-muted kd-num">(${m.count}×)</span></span>
+                                <span class="font-bold shrink-0 kd-num ${satColor}">${m.avgSat !== null ? m.avgSat + ' %' : '-'}</span>
                             </div>
-                            <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                                <div class="h-full ${barColor} rounded-full" style="width: ${Math.max(0, Math.min(100, pct))}%"></div>
+                            <div class="w-full h-1.5 rounded-full overflow-hidden" style="background-color: var(--kd-border);">
+                                <div class="h-full rounded-full" style="width: ${Math.max(0, Math.min(100, pct))}%; ${barStyle}"></div>
                             </div>
                         </div>`;
                     }).join('')}
@@ -267,46 +271,96 @@
             </div>` : '';
 
         el.innerHTML = `
-            <div class="flex items-center justify-between mb-3">
-                <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">${periodTitle}</div>
-                <div class="text-[10px] font-semibold text-slate-400">Celkem: ${totalAll}</div>
+            <div class="flex items-center justify-between text-xs kd-muted mb-2.5">
+                <span class="font-semibold">${periodTitle}</span>
+                <span class="kd-num">Celkem záznamů: ${totalAll}</span>
             </div>
-            <div class="grid grid-cols-2 gap-3">
-                <div class="bg-amber-50 rounded-xl p-3 text-center">
-                    <div class="text-2xl font-black text-amber-700">${periodBrews.length}</div>
-                    <div class="text-[10px] text-amber-600 font-bold uppercase">Příprav doma</div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div class="kd-soft rounded-xl p-3 text-center">
+                    <div class="kd-serif text-2xl font-bold kd-accent-text kd-num">${periodBrews.length}</div>
+                    <div class="text-xs kd-muted mt-0.5">Příprav doma</div>
                 </div>
-                <div class="bg-blue-50 rounded-xl p-3 text-center">
-                    <div class="text-2xl font-black text-blue-600">${periodConsumed.length}</div>
-                    <div class="text-[10px] text-blue-500 font-bold uppercase">Káv venku</div>
+                <div class="kd-soft rounded-xl p-3 text-center">
+                    <div class="kd-serif text-2xl font-bold kd-num">${periodConsumed.length}</div>
+                    <div class="text-xs kd-muted mt-0.5">Káv venku</div>
                 </div>
-                <div class="bg-slate-50 rounded-xl p-3 text-center border border-slate-100">
-                    <div class="text-2xl font-black text-slate-700">${esc(gramsDisplay)} g</div>
-                    <div class="text-[10px] text-slate-500 font-bold uppercase">Spotřebováno kávy</div>
+                <div class="kd-soft rounded-xl p-3 text-center">
+                    <div class="kd-serif text-2xl font-bold kd-num">${esc(gramsDisplay)} g</div>
+                    <div class="text-xs kd-muted mt-0.5">Namleté kávy</div>
                 </div>
-                <div class="bg-emerald-50 rounded-xl p-3 text-center">
-                    <div class="text-2xl font-black text-emerald-600">${avgSat !== null ? avgSat + '%' : '-'}</div>
-                    <div class="text-[10px] text-emerald-500 font-bold uppercase">Průměr. spokojenost</div>
+                <div class="kd-soft rounded-xl p-3 text-center">
+                    <div class="kd-serif text-2xl font-bold kd-botanical-text kd-num">${avgSat !== null ? avgSat + ' %' : '-'}</div>
+                    <div class="text-xs kd-muted mt-0.5">Spokojenost</div>
                 </div>
                 ${hasAnyPrice ? `
-                <div class="col-span-2 bg-violet-50 rounded-xl p-3 flex items-center justify-between border border-violet-100">
+                <div class="col-span-2 kd-soft rounded-xl p-3 flex items-center justify-between gap-2">
                     <div>
-                        <div class="text-[10px] text-violet-600 font-bold uppercase">Útrata za období</div>
-                        <div class="text-[10px] text-violet-500">Zrna ${Math.round(coffeeSpend).toLocaleString('cs-CZ')} Kč • Kavárny ${Math.round(consumedSpend).toLocaleString('cs-CZ')} Kč</div>
+                        <div class="text-xs font-semibold">Útrata za období</div>
+                        <div class="text-xs kd-muted kd-num">Zrna ${Math.round(coffeeSpend).toLocaleString('cs-CZ')} Kč · Kavárny ${Math.round(consumedSpend).toLocaleString('cs-CZ')} Kč</div>
                     </div>
-                    <div class="text-xl font-black text-violet-700">${totalSpend.toLocaleString('cs-CZ')} Kč</div>
+                    <div class="kd-serif text-lg font-bold kd-num shrink-0">${totalSpend.toLocaleString('cs-CZ')} Kč</div>
                 </div>` : ''}
             </div>
             <div class="mt-3 space-y-2.5">
-                ${renderTopList('TOP 5 káv', '🫘', topCoffees, 'V tomto období nejsou přípravy.')}
-                ${renderTopList('TOP 5 kaváren', '📍', topCafes, 'V tomto období nejsou návštěvy kaváren.')}
+                ${renderTopList('Nejoblíbenější kávy', topCoffees, 'V tomto období nejsou přípravy.')}
+                ${renderTopList('Navštívené kavárny', topCafes, 'V tomto období nejsou návštěvy kaváren.')}
                 ${methodSatisfactionHtml}
             </div>
         `;
     };
 
+    function renderHomeOpenBags() {
+        const container = document.getElementById('homeOpenBags');
+        if (!container) return;
+        const coffees = Array.isArray(KD.state?.coffees) ? KD.state.coffees : [];
+        const active = coffees.filter((c) => c && !c.finished).slice(0, 3);
+        if (!active.length) {
+            container.innerHTML = '';
+            return;
+        }
+
+        const rows = active.map((c) => {
+            const idNum = Number(c.id);
+            const hasWeight = Number(c.weightGrams) > 0;
+            const weight = hasWeight ? Number(c.weightGrams) : 0;
+            const remaining = hasWeight
+                ? (c.remainingGrams != null ? Math.max(0, Number(c.remainingGrams)) : weight)
+                : null;
+            const pct = hasWeight ? Math.min(100, Math.max(0, Math.round((remaining / weight) * 100))) : 0;
+            const barStyle = pct <= 25 ? 'background-color: var(--kd-accent);' : 'background-color: var(--kd-botanical);';
+            return `
+            <div class="p-3.5 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="font-bold text-sm truncate">${esc(c.name)}</div>
+                        <div class="text-xs kd-muted truncate mt-0.5">${esc(c.roaster || 'Vlastní zásoba')}</div>
+                    </div>
+                    <button type="button" onclick="KD.startBrewWithCoffee?.(${idNum})" class="kd-btn kd-btn-accent-soft shrink-0 px-3 py-1 rounded-lg text-xs font-semibold">Uvařit</button>
+                </div>
+                ${hasWeight ? `
+                <div class="flex items-center gap-2.5">
+                    <div class="flex-1 h-1.5 rounded-full overflow-hidden" style="background-color: var(--kd-surface-soft);">
+                        <div class="h-full rounded-full" style="width: ${pct}%; ${barStyle}"></div>
+                    </div>
+                    <span class="text-xs kd-num font-semibold kd-muted whitespace-nowrap">${remaining} / ${weight} g</span>
+                </div>` : ''}
+            </div>`;
+        }).join('');
+
+        container.innerHTML = `
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-base font-bold">Otevřené balíčky</h3>
+                    <button type="button" onclick="KD.switchView('coffees')" class="text-xs font-semibold kd-accent-text hover:underline">Všechny zásoby</button>
+                </div>
+                <div class="kd-card divide-y kd-divider overflow-hidden">${rows}</div>
+            </div>
+        `;
+    }
+
     // --- DOMOVSKÝ FEED (POSLEDNÍCH 5 ZÁZNAMŮ) ---
     KD.renderHomeFeed = function () {
+        renderHomeOpenBags();
         const feed = document.getElementById('homeRecentFeed');
         if (!feed) return;
 
@@ -321,7 +375,7 @@
                 ...b,
                 sortDate: parseTs(b.date, b.timestamp || b.id),
                 title: c.name,
-                subtitle: [c.roaster, b.method].filter(Boolean).join(' • '),
+                subtitle: [c.roaster, b.method].filter(Boolean).join(' · '),
                 isConsumed: false
             };
         });
@@ -339,32 +393,38 @@
             .slice(0, 5);
 
         if (!combined.length) {
-            feed.innerHTML = '<div class="text-center text-slate-500 text-sm mt-4 bg-white p-6 rounded-2xl shadow-sm">Zatím nemáte žádné záznamy.</div>';
+            feed.innerHTML = '<div class="kd-card p-6 text-center text-sm kd-muted">Zatím nemáte žádné záznamy.</div>';
             return;
         }
 
-        feed.innerHTML = combined.map((l) => {
-            const icon = l.isConsumed ? '🥤' : '☕';
-            const styleClass = l.isConsumed ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-800';
+        const cupIcon = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/></svg>';
+        const pinIcon = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+
+        const rowsHtml = combined.map((l) => {
             const sat = numOrNull(l.satisfaction) ?? 50;
             const targetTab = l.isConsumed ? 'consumed' : 'brews';
-            const satColor = sat >= 70 ? 'text-emerald-600' : (sat <= 30 ? 'text-rose-600' : 'text-amber-600');
+            const satClass = sat >= 70 ? 'kd-pill-botanical' : (sat <= 30 ? 'kd-pill-danger' : 'kd-pill-accent');
+            const badgeStyle = l.isConsumed
+                ? 'background-color: var(--kd-botanical-soft); color: var(--kd-botanical);'
+                : 'background-color: var(--kd-accent-soft); color: var(--kd-accent);';
 
             return `
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex justify-between items-center cursor-pointer hover:shadow transition" onclick="KD.switchView('archive'); KD.switchArchiveTab?.('${targetTab}');">
-                <div class="flex items-center space-x-3 w-3/4">
-                    <div class="${styleClass} w-10 h-10 rounded-full flex items-center justify-center text-lg shrink-0">${icon}</div>
-                    <div class="truncate w-full">
-                        <div class="font-bold text-slate-800 text-sm truncate w-full">${esc(l.title)}</div>
-                        <div class="text-[10px] text-slate-500 truncate w-full">${esc(l.subtitle)}</div>
+            <div class="p-3.5 flex justify-between items-center gap-3 cursor-pointer kd-btn" onclick="KD.switchView('archive'); KD.switchArchiveTab?.('${targetTab}');">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                    <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="${badgeStyle}">${l.isConsumed ? pinIcon : cupIcon}</div>
+                    <div class="min-w-0 flex-1">
+                        <div class="font-semibold text-sm truncate">${esc(l.title)}</div>
+                        <div class="text-xs kd-muted truncate mt-0.5">${esc(l.subtitle || formatShort(l.date, l.timestamp || l.id))}</div>
                     </div>
                 </div>
-                <div class="text-right shrink-0 w-1/4">
-                    <div class="text-[10px] text-slate-400 mb-1 whitespace-nowrap">${esc(formatShort(l.date, l.timestamp || l.id))}</div>
-                    <div class="text-xs font-bold ${satColor}">${sat}%</div>
+                <div class="text-right shrink-0">
+                    <span class="kd-pill ${satClass} kd-num">${sat} %</span>
+                    <div class="text-xs kd-muted kd-num mt-1 whitespace-nowrap">${esc(formatShort(l.date, l.timestamp || l.id))}</div>
                 </div>
             </div>`;
         }).join('');
+
+        feed.innerHTML = `<div class="kd-card divide-y kd-divider overflow-hidden">${rowsHtml}</div>`;
     };
 
     // --- KOMUNITA ---
@@ -380,8 +440,8 @@
         if (friSec) friSec.classList.add('hidden');
         if (seaSec) seaSec.classList.add('hidden');
 
-        const inactiveCls = 'w-1/3 text-center py-2 text-sm font-bold rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-300';
-        const activeCls = 'w-1/3 text-center py-2 text-sm font-bold rounded-md bg-white shadow text-emerald-700';
+        const inactiveCls = 'kd-seg-btn w-1/3 text-center py-2 text-xs';
+        const activeCls = 'kd-seg-btn kd-seg-btn-active w-1/3 text-center py-2 text-xs';
 
         [btnPub, btnFri, btnSea].forEach((b) => {
             if (b) b.className = inactiveCls;
@@ -445,8 +505,6 @@
         const pubLogs = allPub.filter((x) => x.visibility === 'public');
 
         const renderPost = (l) => {
-            const icon = l.isConsumed ? '🥤' : '☕';
-            const styleClass = l.isConsumed ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-800';
             const fbKey = l._fbKey || '';
             const likesForPost = fbKey && communityLikes[fbKey] ? communityLikes[fbKey] : {};
             const likeCount = Object.keys(likesForPost).length;
@@ -454,43 +512,55 @@
             const commentsForPost = fbKey && communityComments[fbKey] ? communityComments[fbKey] : {};
             const commentCount = Object.values(commentsForPost).filter((v) => v && typeof v === 'object').length;
             const sat = numOrNull(l.satisfaction) ?? 50;
-            const satColor = sat >= 70 ? 'text-emerald-600' : (sat <= 30 ? 'text-rose-600' : 'text-amber-600');
+            const satClass = sat >= 70 ? 'kd-pill-botanical' : (sat <= 30 ? 'kd-pill-danger' : 'kd-pill-accent');
 
             const coffeeLabel = l.coffeeName
                 ? `${esc(l.coffeeName)}${l.roasterName ? ' (' + esc(l.roasterName) + ')' : ''}`
                 : 'Kávu';
-            const actionLabel = l.isConsumed
-                ? `si dal(a) ${esc(l.type || 'kávu')}`
-                : `připravil(a) ${coffeeLabel}`;
-            const subLabel = l.isConsumed ? esc(l.location || '') : esc(l.method || '');
+            const postHeadline = l.isConsumed
+                ? `${esc(l.type || 'Káva venku')}`
+                : coffeeLabel;
+            const subLabel = l.isConsumed
+                ? esc(l.location || 'Kavárna')
+                : esc(l.method || 'Příprava');
             const safeKey = escJsAttr(fbKey);
             const colType = l.colType === 'consumed' ? 'consumed' : 'brews';
+            const initials = getInitials(l.authorName);
+            const avatarStyle = l.isConsumed
+                ? 'background-color: var(--kd-accent-soft); color: var(--kd-accent);'
+                : 'background-color: var(--kd-botanical-soft); color: var(--kd-botanical);';
 
             return `
-            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 ${fbKey ? 'cursor-pointer hover:shadow-md transition' : ''}" ${fbKey ? `onclick="KD.openCommunityDetail('${colType}', '${safeKey}')"` : ''}>
-                <div class="flex justify-between items-center">
-                    <div class="flex items-center space-x-3 w-3/4">
-                        <div class="${styleClass} w-10 h-10 rounded-full flex items-center justify-center text-lg shrink-0">${icon}</div>
-                        <div class="truncate w-full">
-                            <div class="font-bold text-slate-800 text-sm truncate w-full">${esc(l.authorName || 'Neznámý')} <span class="text-[10px] font-normal text-slate-400 ml-1">${actionLabel}</span></div>
-                            <div class="text-[10px] text-slate-500 truncate w-full">${subLabel}</div>
+            <div class="kd-card p-4 space-y-2.5 ${fbKey ? 'cursor-pointer kd-btn' : ''}" ${fbKey ? `onclick="KD.openCommunityDetail('${colType}', '${safeKey}')"` : ''}>
+                <div class="flex justify-between items-center gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                        <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0" style="${avatarStyle}">${esc(initials)}</div>
+                        <div class="min-w-0">
+                            <div class="font-bold text-sm truncate">${esc(l.authorName || 'Neznámý')}</div>
+                            <div class="text-xs kd-muted kd-num truncate">${esc(formatShort(l.date, l.timestamp || l.id))}</div>
                         </div>
                     </div>
-                    <div class="text-right shrink-0 w-1/4">
-                        <div class="text-[10px] text-slate-400 mb-1 whitespace-nowrap">${esc(formatShort(l.date, l.timestamp || l.id))}</div>
-                        <div class="text-xs font-bold ${satColor}">${sat}%</div>
-                    </div>
+                    <span class="kd-pill ${satClass} kd-num shrink-0">${sat} %</span>
                 </div>
-                ${isSafePhotoUrl(l.photo) ? `<div class="mt-2"><img src="${esc(l.photo)}" alt="Foto příspěvku" class="w-full max-h-48 object-cover rounded-lg border border-slate-100"></div>` : ''}
-                ${l.notes ? `<div class="mt-2 text-xs text-slate-600 italic px-1">"${esc(l.notes)}"</div>` : ''}
-                ${fbKey ? `<div class="mt-2 pt-2 border-t border-slate-100 flex justify-between items-center">
-                    <span class="text-[11px] text-slate-400 font-medium">Klikni pro detail</span>
-                    <div class="flex items-center space-x-2">
-                        <span class="flex items-center space-x-1 text-xs font-bold px-2 py-1 rounded-full bg-slate-100 text-slate-500">
-                            <span>💬</span><span>${commentCount}</span>
+
+                <div>
+                    <div class="kd-serif font-bold text-base leading-snug">${postHeadline}</div>
+                    <div class="text-xs kd-muted mt-0.5">${subLabel}</div>
+                </div>
+
+                ${isSafePhotoUrl(l.photo) ? `<div><img src="${esc(l.photo)}" alt="Foto příspěvku" class="w-full max-h-48 object-cover rounded-xl border kd-divider"></div>` : ''}
+                ${l.notes ? `<p class="text-xs leading-relaxed">${esc(l.notes)}</p>` : ''}
+
+                ${fbKey ? `<div class="pt-2.5 border-t kd-divider flex justify-between items-center text-xs kd-muted">
+                    <span class="font-medium">Otevřít detail</span>
+                    <div class="flex items-center gap-3">
+                        <span class="flex items-center gap-1.5 kd-num">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            <span>${commentCount}</span>
                         </span>
-                        <button type="button" onclick="event.stopPropagation(); KD.toggleLike('${safeKey}')" class="flex items-center space-x-1 text-xs font-bold px-2 py-1 rounded-full transition ${iLiked ? 'bg-rose-100 text-rose-600' : 'bg-slate-100 text-slate-400 hover:bg-rose-50 hover:text-rose-400'}">
-                            <span>${iLiked ? '❤️' : '🤍'}</span><span>${likeCount > 0 ? likeCount : ''}</span>
+                        <button type="button" onclick="event.stopPropagation(); KD.toggleLike('${safeKey}')" class="kd-btn flex items-center gap-1.5 font-semibold kd-num" style="color: ${iLiked ? 'var(--kd-accent)' : 'var(--kd-muted)'};">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${iLiked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                            <span>${likeCount}</span>
                         </button>
                     </div>
                 </div>` : ''}
@@ -499,11 +569,11 @@
 
         pubSection.innerHTML = pubLogs.length
             ? pubLogs.map(renderPost).join('')
-            : '<div class="text-center text-slate-500 text-sm p-4 bg-white rounded-xl">Zatím žádné veřejné záznamy.</div>';
+            : '<div class="kd-card p-6 text-center text-sm kd-muted">Zatím žádné veřejné záznamy.</div>';
 
         friSection.innerHTML = friLogs.length
             ? friLogs.map(renderPost).join('')
-            : '<div class="text-center text-slate-500 text-sm p-4 bg-white rounded-xl">Zatím žádné záznamy od sledovaných.</div>';
+            : '<div class="kd-card p-6 text-center text-sm kd-muted">Zatím žádné záznamy od sledovaných.</div>';
 
         // Pokud je otevřen detail příspěvku, živě aktualizovat komentáře a případně hlavičku (lajky)
         if (currentDetailFbKey) {
@@ -527,17 +597,21 @@
         );
 
         if (!uids.length) {
-            resSection.innerHTML = '<div class="text-center text-slate-500 text-sm p-4">Nikdo nenalezen.</div>';
+            resSection.innerHTML = '<div class="kd-card p-5 text-center text-sm kd-muted">Nikdo nenalezen.</div>';
             return;
         }
 
         resSection.innerHTML = uids.map((uid) => {
             const isF = following.includes(uid);
             const safeUid = escJsAttr(uid);
+            const uname = allUserProfiles[uid]?.username || 'Neznámý uživatel';
             return `
-            <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-100 flex justify-between items-center">
-                <div class="font-bold text-slate-700 truncate pr-2">${esc(allUserProfiles[uid]?.username || 'Neznámý uživatel')}</div>
-                <button type="button" onclick="KD.toggleFollow('${safeUid}')" class="shrink-0 px-3 py-1 rounded text-sm font-bold ${isF ? 'bg-slate-200 text-slate-600' : 'bg-emerald-100 text-emerald-700'}">${isF ? 'Zrušit sledování' : 'Sledovat'}</button>
+            <div class="kd-card p-3.5 flex justify-between items-center gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0" style="background-color: var(--kd-botanical-soft); color: var(--kd-botanical);">${esc(getInitials(uname))}</div>
+                    <div class="font-semibold text-sm truncate">${esc(uname)}</div>
+                </div>
+                <button type="button" onclick="KD.toggleFollow('${safeUid}')" class="kd-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold ${isF ? 'kd-btn-soft' : 'kd-btn-botanical'}">${isF ? 'Sledujete' : 'Sledovat'}</button>
             </div>`;
         }).join('');
     };
@@ -567,7 +641,7 @@
             .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
 
         if (!comments.length) {
-            listEl.innerHTML = '<div class="text-xs text-slate-400 text-center py-3">Zatím žádné komentáře. Buďte první!</div>';
+            listEl.innerHTML = '<div class="text-xs kd-muted text-center py-3">Zatím žádné komentáře. Buďte první!</div>';
             return;
         }
 
@@ -577,15 +651,15 @@
             const safeCid = escJsAttr(c._cid);
             const timeLabel = c.date || (c.timestamp ? new Date(c.timestamp).toLocaleString('cs-CZ') : '');
             return `
-            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+            <div class="kd-soft rounded-xl p-3">
                 <div class="flex justify-between items-start gap-2">
                     <div class="min-w-0">
-                        <span class="font-bold text-xs text-slate-800">${esc(c.authorName || 'Neznámý')}</span>
-                        <span class="text-[10px] text-slate-400 ml-1.5">${esc(timeLabel)}</span>
+                        <span class="font-bold text-xs">${esc(c.authorName || 'Neznámý')}</span>
+                        <span class="text-xs kd-muted kd-num ml-1.5">${esc(timeLabel)}</span>
                     </div>
-                    ${isOwn ? `<button type="button" onclick="KD.deleteCommunityComment('${safeKey}', '${safeCid}')" class="text-rose-500 hover:text-rose-700 text-xs px-1.5 py-0.5 rounded bg-rose-50 shrink-0" title="Smazat komentář">🗑️</button>` : ''}
+                    ${isOwn ? `<button type="button" onclick="KD.deleteCommunityComment('${safeKey}', '${safeCid}')" class="kd-btn kd-btn-danger-soft p-1 rounded-lg shrink-0" title="Smazat komentář" aria-label="Smazat komentář"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/></svg></button>` : ''}
                 </div>
-                <div class="text-xs text-slate-700 mt-1 whitespace-pre-wrap break-words">${esc(c.text || '')}</div>
+                <div class="text-xs mt-1 whitespace-pre-wrap break-words leading-relaxed">${esc(c.text || '')}</div>
             </div>`;
         }).join('');
     }
@@ -615,7 +689,7 @@
 
         const isConsumed = resolvedType === 'consumed';
         const sat = numOrNull(post.satisfaction) ?? 50;
-        const satColor = sat >= 70 ? 'text-emerald-600 bg-emerald-50' : (sat <= 30 ? 'text-rose-600 bg-rose-50' : 'text-amber-600 bg-amber-50');
+        const satPill = sat >= 70 ? 'kd-pill-botanical' : (sat <= 30 ? 'kd-pill-danger' : 'kd-pill-accent');
         const bVal = numOrNull(post.bitter) ?? 5;
         const aVal = numOrNull(post.acid) ?? 5;
         const sVal = numOrNull(post.sweet) ?? 5;
@@ -627,8 +701,8 @@
             ? (post.type || 'Káva venku')
             : `${post.coffeeName || 'Neznámá káva'}${post.roasterName ? ' (' + post.roasterName + ')' : ''}`;
         const subText = isConsumed
-            ? `📍 ${post.location || 'Neznámé místo'}`
-            : `☕ ${post.method || 'Neznámá metoda'}`;
+            ? `${post.location || 'Neznámé místo'}`
+            : `${post.method || 'Neznámá metoda'}`;
 
         const doseIn = numOrNull(post.doseIn);
         const ratio = numOrNull(post.ratio);
@@ -641,60 +715,54 @@
 
         let recipeHtml = '';
         if (!isConsumed) {
-            const cells = [];
-            if (doseIn !== null) cells.push(`<div><span class="text-slate-400">IN:</span> <strong class="text-slate-700">${doseIn} g</strong></div>`);
-            if (calcOut !== null) cells.push(`<div><span class="text-slate-400">OUT:</span> <strong class="text-slate-700">${calcOut} g</strong></div>`);
-            if (ratio !== null) cells.push(`<div><span class="text-slate-400">Poměr:</span> <strong class="text-slate-700">1:${ratio}</strong></div>`);
-            if (post.time) cells.push(`<div><span class="text-slate-400">Čas:</span> <strong class="text-slate-700">${esc(post.time)}</strong></div>`);
-            if (post.grind) cells.push(`<div><span class="text-slate-400">Mletí:</span> <strong class="text-slate-700">${esc(post.grind)}</strong></div>`);
-            if (waterTemp !== null) cells.push(`<div><span class="text-slate-400">Teplota:</span> <strong class="text-slate-700">${waterTemp} °C</strong></div>`);
-            if (cells.length) {
-                recipeHtml = `
-                <div class="mt-3 bg-slate-50 p-3 rounded-xl border border-slate-100 grid grid-cols-2 gap-2 text-xs">
-                    ${cells.join('')}
-                </div>`;
+            const parts = [];
+            if (doseIn !== null) parts.push(`IN ${doseIn} g`);
+            if (calcOut !== null) parts.push(`OUT ${calcOut} g`);
+            if (ratio !== null) parts.push(`1:${ratio}`);
+            if (post.time) parts.push(esc(post.time));
+            if (post.grind) parts.push(esc(post.grind));
+            if (waterTemp !== null) parts.push(`${waterTemp} °C`);
+            if (parts.length) {
+                recipeHtml = `<div class="kd-soft p-3 rounded-xl text-xs kd-num leading-relaxed">${parts.join(' · ')}</div>`;
             }
         } else if (priceVal !== null) {
-            recipeHtml = `
-            <div class="mt-3 bg-slate-50 px-3 py-2 rounded-xl border border-slate-100 text-xs text-slate-600">
-                💰 Cena: <strong class="text-slate-800">${priceVal} Kč</strong>
-            </div>`;
+            recipeHtml = `<div class="kd-soft px-3 py-2 rounded-xl text-xs kd-num">Cena: <strong>${priceVal} Kč</strong></div>`;
         }
 
         const photoHtml = isSafePhotoUrl(post.photo)
-            ? `<div class="mt-3"><img src="${esc(post.photo)}" alt="Fotografie příspěvku" class="w-full max-h-64 object-cover rounded-xl border border-slate-200"></div>`
+            ? `<div><img src="${esc(post.photo)}" alt="Fotografie příspěvku" class="w-full max-h-64 object-cover rounded-xl border kd-divider"></div>`
             : '';
 
         const flavorHtml = `
-        <div class="mt-3 bg-slate-50 p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-3">
+        <div class="kd-soft p-3 rounded-xl flex items-center justify-between gap-3">
             <div class="space-y-1.5">
-                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Chuťový profil</div>
-                ${profile ? `<div><span class="${esc(profile.style)} border text-[10px] font-bold px-2 py-0.5 rounded shadow-sm inline-block">${esc(profile.icon)} ${esc(profile.name)}</span></div>` : ''}
-                <div class="text-[11px] text-slate-600">H:${bVal} • A:${aVal} • S:${sVal} • T:${bdVal}</div>
+                <div class="text-xs font-semibold kd-muted">Chuťový profil</div>
+                ${profile ? `<div><span class="${esc(profile.style)}">${esc(profile.name)}</span></div>` : ''}
+                <div class="text-xs kd-muted kd-num">H:${bVal} · A:${aVal} · S:${sVal} · T:${bdVal}</div>
             </div>
             ${radarHtml ? `<div class="shrink-0">${radarHtml}</div>` : ''}
         </div>`;
 
         const tryBtnHtml = !isConsumed
-            ? `<button type="button" onclick="KD.tryCommunityRecipe()" class="mt-3 w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-4 rounded-xl shadow-sm transition text-sm">☕ Vyzkoušet recept</button>`
+            ? `<button type="button" onclick="KD.tryCommunityRecipe()" class="kd-btn kd-btn-primary w-full font-bold py-3 px-4 rounded-xl text-sm">Vyzkoušet recept</button>`
             : '';
 
         contentEl.innerHTML = `
             <div class="flex justify-between items-start gap-2">
                 <div class="min-w-0">
-                    <div class="text-xs font-bold text-emerald-700">${esc(post.authorName || 'Neznámý')}</div>
-                    <h3 class="text-lg font-bold text-slate-800 leading-snug mt-0.5 break-words">${esc(titleText)}</h3>
-                    <div class="text-xs text-slate-500 mt-0.5">${esc(subText)}</div>
+                    <div class="text-xs font-bold kd-botanical-text">${esc(post.authorName || 'Neznámý')}</div>
+                    <h3 class="kd-serif text-lg font-bold leading-snug mt-0.5 break-words">${esc(titleText)}</h3>
+                    <div class="text-xs kd-muted mt-0.5">${esc(subText)}</div>
                 </div>
                 <div class="text-right shrink-0">
-                    <div class="text-xs font-bold px-2.5 py-1 rounded-full ${satColor}">${sat}%</div>
-                    <div class="text-[10px] text-slate-400 mt-1">${esc(post.date || formatShort(post.date, post.timestamp || post.id))}</div>
+                    <span class="kd-pill ${satPill} kd-num">${sat} %</span>
+                    <div class="text-xs kd-muted kd-num mt-1">${esc(post.date || formatShort(post.date, post.timestamp || post.id))}</div>
                 </div>
             </div>
             ${photoHtml}
             ${recipeHtml}
             ${flavorHtml}
-            ${post.notes ? `<div class="mt-3 text-sm text-slate-600 italic bg-amber-50/50 p-3 rounded-xl border border-amber-100">"${esc(post.notes)}"</div>` : ''}
+            ${post.notes ? `<p class="text-sm leading-relaxed kd-soft p-3 rounded-xl">${esc(post.notes)}</p>` : ''}
             ${tryBtnHtml}
         `;
 

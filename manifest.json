@@ -4,8 +4,8 @@
   "description": "Osobní deník pro nadšené kávičkáře – extrakce, kavárny, komunita.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#1c0a00",
-  "theme_color": "#92400e",
+  "background_color": "#14110F",
+  "theme_color": "#F7F5F0",
   "orientation": "portrait",
   "icons": [
     {

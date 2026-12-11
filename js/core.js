@@ -35,11 +35,11 @@
     const VIEW_TITLES = {
         home: 'Kávový Deník',
         prep: 'Příprava kávy',
-        coffees: 'Číselník káv',
-        roasters: 'Pražírny',
-        archive: 'Archiv extrakcí',
+        coffees: 'Zásoby',
+        roasters: 'Zásoby',
+        archive: 'Deník',
         consumed: 'Káva venku',
-        community: 'Kávičkáři'
+        community: 'Komunita'
     };
 
     const DARK_STORAGE_KEY = 'kavovy_denik_dark';
@@ -71,6 +71,37 @@
         return auth.currentUser && auth.currentUser.email
             ? auth.currentUser.email.split('@')[0].replace(/\./g, '_')
             : '';
+    }
+
+    function getUserInitials(name) {
+        const clean = String(name || '').trim();
+        if (!clean) return 'KD';
+        const parts = clean.split(/[\s._-]+/).filter(Boolean);
+        if (parts.length >= 2) {
+            return (parts[0][0] + parts[1][0]).toUpperCase();
+        }
+        return clean.slice(0, 2).toUpperCase();
+    }
+
+    function getTimeGreeting() {
+        const hour = new Date().getHours();
+        if (hour >= 5 && hour < 11) return 'Dobré ráno';
+        if (hour >= 11 && hour < 18) return 'Dobré odpoledne';
+        return 'Dobrý večer';
+    }
+
+    function updateProfileUi() {
+        const name = getCurrentUser();
+        const loggedName = document.getElementById('loggedUserName');
+        const homeName = document.getElementById('homeUserName');
+        const greetingEl = document.getElementById('homeGreetingPrefix');
+        const commaEl = document.getElementById('homeGreetingComma');
+        const avatarEl = document.getElementById('profileAvatarInitials');
+        if (loggedName) loggedName.innerText = name;
+        if (homeName) homeName.innerText = name;
+        if (commaEl) commaEl.classList.toggle('hidden', !name);
+        if (greetingEl) greetingEl.innerText = getTimeGreeting();
+        if (avatarEl) avatarEl.innerText = getUserInitials(name);
     }
 
     function escapeHtml(val) {
@@ -182,21 +213,22 @@
             if (type === 'error') console.error(msg);
             return;
         }
-        const palette = {
-            success: 'bg-emerald-600 text-white border-emerald-500',
-            error: 'bg-rose-600 text-white border-rose-500',
-            warning: 'bg-amber-600 text-white border-amber-500',
-            info: 'bg-slate-800 text-white border-slate-700'
+        const styleMap = {
+            success: 'background-color: var(--kd-botanical); color: #FFFFFF; border-color: transparent;',
+            error: 'background-color: var(--kd-danger); color: #FFFFFF; border-color: transparent;',
+            warning: 'background-color: var(--kd-accent); color: #FFFFFF; border-color: transparent;',
+            info: 'background-color: var(--kd-text); color: var(--kd-bg); border-color: var(--kd-border);'
         };
         const iconMap = {
-            success: '✅',
-            error: '⚠️',
-            warning: '💡',
-            info: '☕'
+            success: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+            error: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+            warning: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>',
+            info: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/></svg>'
         };
         const toast = document.createElement('div');
-        toast.className = `kd-toast pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-lg border text-xs font-semibold max-w-sm ${palette[type] || palette.info}`;
-        toast.innerHTML = `<span class="shrink-0">${iconMap[type] || iconMap.info}</span><span class="leading-snug">${escapeHtml(msg)}</span>`;
+        toast.className = 'kd-toast pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-lg border text-xs font-semibold max-w-sm';
+        toast.setAttribute('style', styleMap[type] || styleMap.info);
+        toast.innerHTML = `<span class="shrink-0 flex items-center">${iconMap[type] || iconMap.info}</span><span class="leading-snug">${escapeHtml(msg)}</span>`;
         container.appendChild(toast);
 
         setTimeout(() => {
@@ -235,13 +267,13 @@
         if (!badge) return;
         if (hasDbPermissionError) {
             badge.textContent = 'Chyba DB';
-            badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-600 text-white';
+            badge.className = 'kd-pill kd-pill-danger';
         } else if (isDbConnected) {
-            badge.textContent = 'DB Online';
-            badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-600 text-white';
+            badge.textContent = 'Online';
+            badge.className = 'hidden sm:inline-flex kd-pill kd-pill-botanical';
         } else {
             badge.textContent = 'Offline';
-            badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-900/60 text-amber-100';
+            badge.className = 'kd-pill kd-pill-muted';
         }
     }
 
@@ -529,13 +561,15 @@
         document.documentElement.classList.toggle('dark', !!isDark);
         const btn = document.getElementById('darkModeBtn');
         if (btn) {
-            btn.textContent = isDark ? '☀️' : '🌙';
+            btn.innerHTML = isDark
+                ? '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>'
+                : '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
             btn.setAttribute('aria-label', isDark ? 'Přepnout na světlý režim' : 'Přepnout na tmavý režim');
             btn.title = isDark ? 'Světlý režim' : 'Tmavý režim';
         }
         const metaTheme = document.querySelector('meta[name="theme-color"]');
         if (metaTheme) {
-            metaTheme.setAttribute('content', isDark ? '#451a03' : '#92400e');
+            metaTheme.setAttribute('content', isDark ? '#14110F' : '#F7F5F0');
         }
     }
 
@@ -570,13 +604,13 @@
         const headerTitle = document.getElementById('headerTitle');
         if (headerTitle) headerTitle.innerText = VIEW_TITLES[view];
 
+        const navTarget = view === 'roasters' ? 'coffees' : (view === 'consumed' ? 'archive' : view);
         document.querySelectorAll('#bottomNav [data-view]').forEach(btn => {
-            btn.classList.toggle('nav-active', btn.dataset.view === view);
+            btn.classList.toggle('nav-active', btn.dataset.view === navTarget);
         });
 
         if (view === 'home') {
-            const nameEl = document.getElementById('homeUserName');
-            if (nameEl) nameEl.innerText = getCurrentUser();
+            updateProfileUi();
             KD.renderHomeFeed?.();
             KD.renderHomeStats?.();
         } else if (view === 'prep') {
@@ -599,10 +633,9 @@
             KD.renderCommunity?.();
         }
 
-        const menu = document.getElementById('mobileMenu');
-        if (menu && !menu.classList.contains('menu-hidden')) {
-            toggleMenu();
-        }
+        try {
+            window.scrollTo({ top: 0, behavior: 'auto' });
+        } catch {}
     }
 
     function resetAuthFormToLogin() {
@@ -672,10 +705,7 @@
                 const emailBanner = document.getElementById('emailWarningBanner');
                 if (emailBanner) emailBanner.classList.toggle('hidden', !!user.emailVerified);
                 currentUid = user.uid;
-                const loggedName = document.getElementById('loggedUserName');
-                const homeName = document.getElementById('homeUserName');
-                if (loggedName) loggedName.innerText = getCurrentUser();
-                if (homeName) homeName.innerText = getCurrentUser();
+                updateProfileUi();
                 document.getElementById('viewLogin')?.classList.add('hidden');
                 document.getElementById('appContainer')?.classList.remove('hidden');
                 loadUserData();
@@ -739,10 +769,7 @@
         }
         auth.currentUser.updateProfile({ displayName: n }).then(() => {
             db.ref('userProfiles/' + currentUid).set({ username: n }).catch(err => handleDbError('Uložení přezdívky', err));
-            const loggedName = document.getElementById('loggedUserName');
-            const homeName = document.getElementById('homeUserName');
-            if (loggedName) loggedName.innerText = n;
-            if (homeName) homeName.innerText = n;
+            updateProfileUi();
             showToast('Přezdívka úspěšně změněna.', 'success');
         }).catch(handleSettingsError);
     }
@@ -966,9 +993,20 @@
             });
         });
 
-        document.getElementById('logoutBtn')?.addEventListener('click', () => auth.signOut());
-        document.getElementById('menuBtn')?.addEventListener('click', toggleMenu);
-        document.getElementById('menuOverlay')?.addEventListener('click', toggleMenu);
+        document.getElementById('logoutBtn')?.addEventListener('click', () => {
+            closeSettingsModal();
+            auth.signOut();
+        });
+
+        ['settingsModal', 'customMethodModal', 'editCoffeeModal', 'editBrewModal', 'editConsumedModal'].forEach(modalId => {
+            const modalEl = document.getElementById(modalId);
+            if (!modalEl) return;
+            modalEl.addEventListener('click', ev => {
+                if (ev.target === modalEl) {
+                    modalEl.classList.replace('modal-visible', 'modal-hidden');
+                }
+            });
+        });
 
         const darkBtn = document.getElementById('darkModeBtn');
         if (darkBtn && !darkBtn.getAttribute('onclick')) {

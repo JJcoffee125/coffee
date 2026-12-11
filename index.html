@@ -3,14 +3,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kávový Deník 13.0</title>
+    <title>Kávový Deník</title>
     <link rel="manifest" href="./manifest.json">
-    <meta name="theme-color" content="#92400e">
+    <meta name="theme-color" content="#F7F5F0">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Kávový Deník">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>tailwind.config = { darkMode: 'class' };</script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+                        serif: ['"Fraunces"', 'Georgia', 'serif']
+                    }
+                }
+            }
+        };
+    </script>
     <link rel="stylesheet" href="./styles.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -18,38 +33,38 @@
     <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-database-compat.js"></script>
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-24">
+<body class="font-sans min-h-screen antialiased">
 
     <div id="toastContainer" class="fixed top-16 right-4 left-4 sm:left-auto z-[70] flex flex-col items-center sm:items-end gap-2 pointer-events-none"></div>
 
     <!-- LOGIN -->
-    <div id="viewLogin" class="fixed inset-0 bg-slate-800 z-[60] flex items-center justify-center">
-        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-sm mx-4">
-            <div class="text-center mb-8">
-                <div class="flex justify-center mb-4">
-                    <img src="Kávový Deníček Coffee Journal Logo.png" alt="Logo Kávového Deníku" class="w-28 h-28 object-contain drop-shadow-md rounded-2xl">
+    <div id="viewLogin" class="fixed inset-0 z-[60] flex items-center justify-center p-4 overflow-y-auto" style="background-color: var(--kd-bg);">
+        <div class="kd-card p-7 sm:p-8 w-full max-w-sm shadow-xl">
+            <div class="text-center mb-7">
+                <div class="flex justify-center mb-3">
+                    <img src="Kávový Deníček Coffee Journal Logo.png" alt="Logo Kávového Deníku" class="w-28 h-28 object-contain rounded-2xl">
                 </div>
-                <h1 class="text-2xl font-bold text-amber-800">Kávový Deník</h1>
-                <p class="text-xs text-slate-500 mt-2">v13.0 • Barista &amp; Komunita</p>
+                <h1 class="kd-serif text-3xl font-bold kd-text">Kávový Deník</h1>
+                <p class="text-xs kd-muted mt-1.5">Osobní baristický deník a komunita</p>
             </div>
-            <div class="space-y-5">
+            <div class="space-y-4">
                 <div id="nicknameContainer" class="hidden">
-                    <label class="text-xs font-bold text-slate-500 block mb-1">Přezdívka</label>
-                    <input type="text" id="loginNickname" placeholder="Vaše přezdívka" class="w-full border-gray-300 border rounded-lg p-3 bg-slate-50 outline-none focus:border-amber-500 font-semibold text-amber-900 mb-2">
+                    <label for="loginNickname" class="text-xs font-semibold kd-muted block mb-1.5">Přezdívka</label>
+                    <input type="text" id="loginNickname" placeholder="Vaše přezdívka" class="kd-input font-medium">
                 </div>
                 <div>
-                    <label class="text-xs font-bold text-slate-500 block mb-1">E-mail</label>
-                    <input type="email" id="loginEmail" placeholder="vas@email.cz" class="w-full border-gray-300 border rounded-lg p-3 bg-slate-50 outline-none focus:border-amber-500 font-semibold text-amber-900">
+                    <label for="loginEmail" class="text-xs font-semibold kd-muted block mb-1.5">E-mail</label>
+                    <input type="email" id="loginEmail" placeholder="vas@email.cz" class="kd-input font-medium">
                 </div>
                 <div>
-                    <label class="text-xs font-bold text-slate-500 block mb-1">Heslo</label>
-                    <input type="password" id="loginPassword" placeholder="••••••••" class="w-full border-gray-300 border rounded-lg p-3 bg-slate-50 outline-none focus:border-amber-500 font-semibold text-amber-900">
+                    <label for="loginPassword" class="text-xs font-semibold kd-muted block mb-1.5">Heslo</label>
+                    <input type="password" id="loginPassword" placeholder="••••••••" class="kd-input font-medium">
                 </div>
-                <div class="space-y-2 mt-2">
-                    <button id="loginBtn" type="button" class="w-full bg-amber-600 text-white font-bold py-3 rounded-lg shadow-lg hover:bg-amber-700 transition">Přihlásit se</button>
-                    <button id="registerBtn" type="button" class="w-full bg-slate-100 text-slate-700 font-bold py-3 rounded-lg shadow-sm hover:bg-slate-200 transition">Založit účet</button>
-                    <button id="cancelRegisterBtn" type="button" class="hidden w-full bg-slate-100 text-slate-600 font-bold py-2.5 rounded-lg hover:bg-slate-200 transition text-sm">Zpět na přihlášení</button>
-                    <button id="resetPasswordBtn" type="button" class="w-full text-xs text-amber-700 hover:underline pt-1">Zapomenuté heslo?</button>
+                <div class="space-y-2.5 pt-2">
+                    <button id="loginBtn" type="button" class="kd-btn kd-btn-primary w-full font-bold py-3 rounded-xl text-sm shadow-sm">Přihlásit se</button>
+                    <button id="registerBtn" type="button" class="kd-btn kd-btn-soft w-full font-semibold py-3 rounded-xl text-sm">Založit účet</button>
+                    <button id="cancelRegisterBtn" type="button" class="hidden kd-btn kd-btn-soft w-full font-semibold py-2.5 rounded-xl text-sm">Zpět na přihlášení</button>
+                    <button id="resetPasswordBtn" type="button" class="w-full text-xs font-semibold kd-accent-text hover:underline pt-1">Zapomenuté heslo?</button>
                 </div>
             </div>
         </div>
@@ -57,207 +72,272 @@
 
     <!-- APP SHELL -->
     <div id="appContainer" class="hidden">
-        <header class="bg-amber-800 text-white p-4 flex items-center gap-2 shadow-md relative z-20 sticky top-0">
-            <button id="menuBtn" type="button" class="focus:outline-none mr-2" aria-label="Menu">
-                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-            </button>
-            <h1 id="headerTitle" class="text-xl font-bold truncate">Kávový Deník</h1>
-            <div class="ml-auto flex items-center gap-2 shrink-0">
-                <span id="dbStatusBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-900/50 text-amber-100">Připojuji…</span>
-                <button id="darkModeBtn" type="button" onclick="KD.toggleDarkMode()" class="w-8 h-8 rounded-full bg-amber-900/50 hover:bg-amber-900 flex items-center justify-center text-sm transition" title="Přepnout režim">🌙</button>
+        <header class="kd-header px-4 py-3 sticky top-0 z-20">
+            <div class="max-w-md mx-auto flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button type="button" onclick="KD.switchView('home')" class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 kd-btn" style="background-color: var(--kd-accent-soft); color: var(--kd-accent);" aria-label="Domů">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
+                            <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+                            <line x1="6" y1="2" x2="6" y2="4"/>
+                            <line x1="10" y1="2" x2="10" y2="4"/>
+                            <line x1="14" y1="2" x2="14" y2="4"/>
+                        </svg>
+                    </button>
+                    <h1 id="headerTitle" class="kd-serif text-xl font-bold truncate">Kávový Deník</h1>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span id="dbStatusBadge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full">Připojuji…</span>
+                    <button id="darkModeBtn" type="button" onclick="KD.toggleDarkMode()" class="kd-btn kd-btn-soft w-9 h-9 rounded-full flex items-center justify-center" title="Přepnout režim" aria-label="Přepnout režim">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                        </svg>
+                    </button>
+                    <button id="profileAvatarBtn" type="button" onclick="KD.openSettingsModal()" class="kd-btn w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold border kd-divider" style="background-color: var(--kd-botanical-soft); color: var(--kd-botanical);" title="Nastavení profilu" aria-label="Nastavení profilu">
+                        <span id="profileAvatarInitials">KD</span>
+                    </button>
+                </div>
             </div>
         </header>
 
-        <div id="emailWarningBanner" class="hidden bg-rose-600 text-white text-xs font-bold text-center p-2 z-10 relative">
-            Váš e-mail není ověřený. <button id="resendEmailBtn" type="button" class="underline ml-1">Poslat odkaz znovu</button>
+        <div id="emailWarningBanner" class="hidden text-xs font-semibold text-center px-4 py-2.5 border-b kd-divider" style="background-color: var(--kd-danger-soft); color: var(--kd-danger);">
+            Váš e-mail není ověřený. <button id="resendEmailBtn" type="button" class="underline font-bold ml-1">Poslat odkaz znovu</button>
         </div>
 
-        <div id="dbErrorBanner" class="hidden bg-amber-100 border-b border-amber-300 text-amber-950 text-xs p-3 z-10 relative">
-            <div class="max-w-md mx-auto flex items-start justify-between gap-2">
+        <div id="dbErrorBanner" class="hidden text-xs p-3 border-b kd-divider" style="background-color: var(--kd-accent-soft); color: var(--kd-text);">
+            <div class="max-w-md mx-auto flex items-start justify-between gap-3">
                 <div id="dbErrorText" class="leading-relaxed"></div>
-                <button type="button" onclick="KD.retryDbConnection()" class="shrink-0 bg-amber-700 hover:bg-amber-800 text-white font-bold px-2.5 py-1 rounded">Zkusit znovu</button>
+                <button type="button" onclick="KD.retryDbConnection()" class="kd-btn kd-btn-primary shrink-0 font-semibold px-3 py-1.5 rounded-lg text-xs">Zkusit znovu</button>
             </div>
         </div>
 
-        <nav id="mobileMenu" class="fixed inset-y-0 left-0 bg-white w-64 shadow-2xl z-40 menu-hidden pt-8 px-6 flex flex-col justify-between pb-8 overflow-y-auto">
-            <div>
-                <img src="Kávový Deníček Coffee Journal Logo.png" alt="Logo" class="w-20 mx-auto mb-6 rounded-xl drop-shadow-sm">
-                <ul class="space-y-4">
-                    <li><button type="button" onclick="KD.switchView('home')" class="w-full text-left text-lg font-semibold text-slate-700 hover:text-amber-600 border-b pb-2">🏠 Domů</button></li>
-                    <li><button type="button" onclick="KD.switchView('prep')" class="w-full text-left text-lg font-semibold text-slate-700 hover:text-amber-600 border-b pb-2">☕ Nová příprava</button></li>
-                    <li><button type="button" onclick="KD.switchView('coffees')" class="w-full text-left text-lg font-semibold text-slate-700 hover:text-amber-600 border-b pb-2">📦 Moje Kávy</button></li>
-                    <li><button type="button" onclick="KD.switchView('roasters')" class="w-full text-left text-lg font-semibold text-slate-700 hover:text-amber-600 border-b pb-2">🔥 Pražírny</button></li>
-                    <li><button type="button" onclick="KD.switchView('community')" class="w-full text-left text-lg font-semibold text-emerald-600 hover:text-emerald-700 border-b pb-2">🤝 Kávičkáři</button></li>
-                    <li><button type="button" onclick="KD.switchView('consumed')" class="w-full text-left text-lg font-semibold text-slate-700 hover:text-amber-600 border-b pb-2">🥤 Káva venku</button></li>
-                    <li><button type="button" onclick="KD.switchView('archive')" class="w-full text-left text-lg font-semibold text-slate-700 hover:text-amber-600 border-b pb-2">🗄️ Archiv extrakcí</button></li>
-                </ul>
-            </div>
-            <div class="mt-8 space-y-2">
-                <div class="text-xs text-center text-slate-400 font-bold mb-2" id="loggedUserName"></div>
-                <div class="flex space-x-2">
-                    <button type="button" onclick="KD.openSettingsModal()" class="w-1/2 flex items-center justify-center space-x-1 text-slate-600 font-bold bg-slate-100 p-3 rounded-lg hover:bg-slate-200 transition text-sm" title="Nastavení profilu">
-                        <span>⚙️ Nastavení</span>
-                    </button>
-                    <button id="logoutBtn" type="button" class="w-1/2 flex items-center justify-center space-x-1 text-rose-600 font-bold bg-rose-50 p-3 rounded-lg hover:bg-rose-100 transition text-sm" title="Odhlásit se">
-                        <span>🚪 Odejít</span>
-                    </button>
-                </div>
-            </div>
-        </nav>
-        <div id="menuOverlay" class="fixed inset-0 bg-black bg-opacity-50 z-30 hidden"></div>
+        <main class="px-4 pt-4 pb-28 max-w-md mx-auto">
 
-        <main class="p-4 max-w-md mx-auto mt-2">
-
-            <!-- HOME -->
-            <div id="viewHome" class="block">
-                <div class="mb-6 mt-2">
-                    <h2 class="text-2xl font-bold text-slate-800">Vítej zpátky, <span id="homeUserName" class="text-amber-700"></span>! 👋</h2>
-                    <p class="text-sm text-slate-500 mt-1">Co si dáme dnes dobrého?</p>
+            <!-- HOME (DNES) -->
+            <div id="viewHome" class="block space-y-6">
+                <div>
+                    <h2 class="kd-serif text-2xl font-bold leading-snug">
+                        <span id="homeGreetingPrefix">Dobré ráno</span><span id="homeGreetingComma">, </span><span id="homeUserName" class="kd-accent-text"></span>
+                    </h2>
+                    <p class="text-sm kd-muted mt-1">Co si dnes připravíme do šálku?</p>
                 </div>
 
-                <div class="grid grid-cols-2 gap-4 mb-6">
-                    <button type="button" onclick="KD.switchView('prep')" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center justify-center hover:shadow-md hover:border-amber-200 transition">
-                        <span class="text-4xl mb-2">☕</span>
-                        <span class="font-bold text-slate-700 text-sm">Nová příprava</span>
+                <!-- Primary & Secondary Actions -->
+                <div class="space-y-2.5">
+                    <button type="button" onclick="KD.switchView('prep')" class="kd-btn kd-btn-primary w-full rounded-2xl p-4 text-left flex items-center justify-between gap-3 shadow-sm">
+                        <div>
+                            <div class="text-base font-bold">Začít novou přípravu</div>
+                            <div class="text-xs opacity-90 mt-0.5">Stopky, recept a průvodce nálevy</div>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: rgba(255, 255, 255, 0.18);">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polygon points="6 3 20 12 6 21 6 3"/>
+                            </svg>
+                        </div>
                     </button>
-                    <button type="button" onclick="KD.switchView('consumed')" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center justify-center hover:shadow-md hover:border-blue-200 transition">
-                        <span class="text-4xl mb-2">🥤</span>
-                        <span class="font-bold text-slate-700 text-sm text-center">Káva venku</span>
-                    </button>
-                    <button type="button" onclick="KD.switchView('roasters')" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center justify-center hover:shadow-md hover:border-emerald-200 transition">
-                        <span class="text-4xl mb-2">🏭</span>
-                        <span class="font-bold text-slate-700 text-sm text-center">Nová pražírna</span>
-                    </button>
-                    <button type="button" onclick="KD.switchView('coffees')" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center justify-center hover:shadow-md hover:border-violet-200 transition">
-                        <span class="text-4xl mb-2">🫘</span>
-                        <span class="font-bold text-slate-700 text-sm text-center">Nový druh kávy</span>
+
+                    <button type="button" onclick="KD.switchView('consumed')" class="kd-btn kd-card w-full px-4 py-3.5 flex items-center justify-between text-sm font-semibold">
+                        <span class="flex items-center gap-2.5">
+                            <svg class="w-4 h-4 shrink-0 kd-botanical-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+                                <circle cx="12" cy="10" r="3"/>
+                            </svg>
+                            <span>Zapsat kávu venku z kavárny</span>
+                        </span>
+                        <svg class="w-4 h-4 shrink-0 kd-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m9 18 6-6-6-6"/>
+                        </svg>
                     </button>
                 </div>
 
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 mb-6">
-                    <div id="homeStatsPeriod" class="flex bg-slate-100 rounded-lg p-1 mb-3">
-                        <button id="statsPeriodWeek" type="button" class="w-1/3 py-1.5 text-xs font-bold rounded-md bg-white shadow text-amber-700">Týden</button>
-                        <button id="statsPeriodMonth" type="button" class="w-1/3 py-1.5 text-xs font-bold rounded-md text-slate-500">Měsíc</button>
-                        <button id="statsPeriodAll" type="button" class="w-1/3 py-1.5 text-xs font-bold rounded-md text-slate-500">Celkem</button>
+                <!-- Open Coffee Bags -->
+                <div id="homeOpenBags"></div>
+
+                <!-- Period Stats -->
+                <div class="kd-card p-4 space-y-3">
+                    <div id="homeStatsPeriod" class="kd-seg">
+                        <button id="statsPeriodWeek" type="button" class="kd-seg-btn kd-seg-btn-active w-1/3 py-1.5 text-xs">Týden</button>
+                        <button id="statsPeriodMonth" type="button" class="kd-seg-btn w-1/3 py-1.5 text-xs">Měsíc</button>
+                        <button id="statsPeriodAll" type="button" class="kd-seg-btn w-1/3 py-1.5 text-xs">Celkem</button>
                     </div>
                     <div id="homeStats"></div>
                 </div>
 
-                <div class="mb-4">
-                    <h3 class="text-lg font-bold text-slate-700 mb-3">Poslední záznamy</h3>
-                    <div id="homeRecentFeed" class="space-y-3"></div>
-                </div>
-            </div>
-
-            <!-- COMMUNITY -->
-            <div id="viewCommunity" class="hidden">
-                <div class="flex mb-4 bg-slate-200 rounded-lg p-1">
-                    <button id="tabCommPublic" type="button" onclick="KD.switchCommTab?.('public')" class="w-1/3 text-center py-2 text-sm font-bold rounded-md bg-white shadow text-emerald-700">Veřejné</button>
-                    <button id="tabCommFriends" type="button" onclick="KD.switchCommTab?.('friends')" class="w-1/3 text-center py-2 text-sm font-bold rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-300">Sledovaní</button>
-                    <button id="tabCommSearch" type="button" onclick="KD.switchCommTab?.('search')" class="w-1/3 text-center py-2 text-sm font-bold rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-300">Hledat</button>
-                </div>
-                <div id="commPublicSection" class="space-y-4"></div>
-                <div id="commFriendsSection" class="hidden space-y-4"></div>
-                <div id="commSearchSection" class="hidden">
-                    <div class="bg-white rounded-xl shadow-md p-4 mb-4">
-                        <input type="text" id="commSearchInput" placeholder="Hledat uživatele podle jména..." class="w-full border rounded-lg p-2 text-sm" onkeyup="KD.renderCommunitySearch?.()">
+                <!-- Recent Entries -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-bold">Poslední záznamy</h3>
+                        <button type="button" onclick="KD.switchView('archive')" class="text-xs font-semibold kd-accent-text hover:underline">Otevřít deník</button>
                     </div>
-                    <div id="commSearchResults" class="space-y-2"></div>
+                    <div id="homeRecentFeed" class="space-y-2.5"></div>
                 </div>
             </div>
 
-            <!-- PREP -->
-            <div id="viewPrep" class="hidden">
-                <div class="bg-white rounded-xl shadow-md p-6 mb-6">
-                    <h2 class="text-lg font-bold mb-4 border-b pb-2 text-slate-700">Parametry receptu</h2>
-                    <div class="space-y-4">
+            <!-- COMMUNITY (KOMUNITA) -->
+            <div id="viewCommunity" class="hidden space-y-4">
+                <div class="kd-seg">
+                    <button id="tabCommPublic" type="button" onclick="KD.switchCommTab?.('public')" class="kd-seg-btn kd-seg-btn-active w-1/3 text-center py-2 text-xs">Veřejné</button>
+                    <button id="tabCommFriends" type="button" onclick="KD.switchCommTab?.('friends')" class="kd-seg-btn w-1/3 text-center py-2 text-xs">Sledovaní</button>
+                    <button id="tabCommSearch" type="button" onclick="KD.switchCommTab?.('search')" class="kd-seg-btn w-1/3 text-center py-2 text-xs">Hledat</button>
+                </div>
+                <div id="commPublicSection" class="space-y-3"></div>
+                <div id="commFriendsSection" class="hidden space-y-3"></div>
+                <div id="commSearchSection" class="hidden space-y-3">
+                    <div class="kd-card p-3.5">
+                        <input type="text" id="commSearchInput" placeholder="Hledat kávomila podle přezdívky…" class="kd-input" onkeyup="KD.renderCommunitySearch?.()">
+                    </div>
+                    <div id="commSearchResults" class="space-y-2.5"></div>
+                </div>
+            </div>
+
+            <!-- PREP (PŘÍPRAVA) -->
+            <div id="viewPrep" class="hidden space-y-4">
+                <!-- Compact Recipe Card -->
+                <div class="kd-card p-4 space-y-3.5">
+                    <div class="space-y-2.5">
                         <div>
-                            <label class="text-xs text-slate-500 block mb-1">Výběr zrna</label>
-                            <select id="coffeeSelect" class="w-full border-gray-300 border rounded-lg p-2 font-semibold bg-white"></select>
+                            <label for="coffeeSelect" class="text-xs font-semibold kd-muted block mb-1">Výběr zrna</label>
+                            <select id="coffeeSelect" class="kd-input font-semibold"></select>
                         </div>
                         <div>
-                            <label class="text-xs text-slate-500 block mb-1">Metoda přípravy</label>
+                            <label for="brewMethod" class="text-xs font-semibold kd-muted block mb-1">Metoda přípravy</label>
                             <div class="flex gap-2">
-                                <select id="brewMethod" class="w-full border-gray-300 border rounded-lg p-2 bg-white"></select>
-                                <button id="addCustomMethodBtn" type="button" class="shrink-0 bg-amber-100 text-amber-800 hover:bg-amber-200 font-bold px-3 py-2 rounded-lg text-sm" title="Přidat vlastní metodu">+ Metoda</button>
+                                <select id="brewMethod" class="kd-input font-medium"></select>
+                                <button id="addCustomMethodBtn" type="button" class="kd-btn kd-btn-accent-soft shrink-0 font-semibold px-3 py-2 rounded-xl text-xs" title="Přidat vlastní metodu">+ Metoda</button>
                             </div>
                         </div>
+                    </div>
 
-                        <div id="methodInfoBox" class="bg-blue-50 border border-blue-100 p-3 rounded-lg text-sm text-blue-800 hidden">
-                            <div class="font-bold mb-1">💡 Doporučené mletí: <span id="methodGrind" class="font-normal"></span></div>
-                            <div class="text-xs opacity-90 italic" id="methodNotes"></div>
+                    <!-- 4-Column Summary Strip -->
+                    <div class="grid grid-cols-4 gap-2 pt-2 border-t kd-divider text-center kd-num">
+                        <div>
+                            <div class="text-xs kd-muted">Dávka</div>
+                            <div id="prepDoseSummary" class="text-sm font-bold mt-0.5">15 g</div>
                         </div>
-
-                        <div class="flex space-x-3">
-                            <div class="w-1/2">
-                                <label class="text-xs text-slate-500 block mb-1">IN (g)</label>
-                                <input type="number" step="0.1" id="doseIn" value="15" class="w-full border rounded-lg p-2">
-                            </div>
-                            <div class="w-1/2">
-                                <label class="text-xs text-slate-500 block mb-1">Poměr (1:X)</label>
-                                <input type="number" step="0.1" id="ratio" value="16.6" class="w-full border rounded-lg p-2">
-                            </div>
+                        <div>
+                            <div class="text-xs kd-muted">Cíl OUT</div>
+                            <div id="targetWeightDisplay" class="text-sm font-bold kd-accent-text mt-0.5">249.0 g</div>
                         </div>
+                        <div>
+                            <div class="text-xs kd-muted">Teplota</div>
+                            <div id="prepTempSummary" class="text-sm font-bold mt-0.5">94 °C</div>
+                        </div>
+                        <div>
+                            <div class="text-xs kd-muted">Čas</div>
+                            <div id="prepTargetTimeSummary" class="text-sm font-bold mt-0.5">3:30</div>
+                        </div>
+                    </div>
 
-                        <div class="bg-amber-50 p-3 rounded-lg text-center border border-amber-200">
-                            <span class="text-sm text-slate-500">Cílová hmotnost OUT:</span><br>
-                            <span id="targetWeightDisplay" class="text-xl font-bold text-amber-800">249.0 g</span>
+                    <button id="togglePrepParamsBtn" type="button" class="kd-btn kd-btn-soft w-full py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5">
+                        <span>Upravit parametry receptu</span>
+                        <svg id="togglePrepParamsIcon" class="w-4 h-4 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m6 9 6 6 6-6"/>
+                        </svg>
+                    </button>
+
+                    <!-- Collapsible Parameter Editor -->
+                    <div id="prepParamsDrawer" class="hidden pt-3 border-t kd-divider space-y-3">
+                        <div id="methodInfoBox" class="kd-soft p-3 rounded-xl text-xs hidden space-y-1">
+                            <div class="font-semibold">Doporučené mletí: <span id="methodGrind" class="font-normal kd-muted"></span></div>
+                            <div class="kd-muted leading-relaxed" id="methodNotes"></div>
                         </div>
 
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="text-xs text-slate-500 block mb-1">Cílový čas (s)</label>
-                                <input type="number" id="targetTime" value="210" class="w-full border rounded-lg p-2">
+                                <label for="doseIn" class="text-xs font-semibold kd-muted block mb-1">Dávka IN (g)</label>
+                                <input type="number" step="0.1" id="doseIn" value="15" class="kd-input kd-num">
                             </div>
                             <div>
-                                <label class="text-xs text-slate-500 block mb-1">Teplota vody (°C)</label>
-                                <input type="number" id="prepTemp" value="93" min="60" max="100" class="w-full border rounded-lg p-2">
+                                <label for="ratio" class="text-xs font-semibold kd-muted block mb-1">Poměr (1:X)</label>
+                                <input type="number" step="0.1" id="ratio" value="16.6" class="kd-input kd-num">
                             </div>
                         </div>
 
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="text-xs text-slate-500 block mb-1">Mletí (kliky / stupeň)</label>
-                                <input type="text" id="prepGrind" placeholder="např. 22 kliků" class="w-full border rounded-lg p-2 text-sm">
+                                <label for="targetTime" class="text-xs font-semibold kd-muted block mb-1">Cílový čas (s)</label>
+                                <input type="number" id="targetTime" value="210" class="kd-input kd-num">
                             </div>
                             <div>
-                                <label class="text-xs text-slate-500 block mb-1">Skutečný výstup OUT (g)</label>
-                                <input type="number" step="0.1" id="prepActualOut" placeholder="volitelné" class="w-full border rounded-lg p-2 text-sm">
+                                <label for="prepTemp" class="text-xs font-semibold kd-muted block mb-1">Teplota vody (°C)</label>
+                                <input type="number" id="prepTemp" value="93" min="60" max="100" class="kd-input kd-num">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="prepGrind" class="text-xs font-semibold kd-muted block mb-1">Mletí (kliky / stupeň)</label>
+                                <input type="text" id="prepGrind" placeholder="např. 22 kliků" class="kd-input">
+                            </div>
+                            <div>
+                                <label for="prepActualOut" class="text-xs font-semibold kd-muted block mb-1">Skutečný výstup (g)</label>
+                                <input type="number" step="0.1" id="prepActualOut" placeholder="volitelné" class="kd-input kd-num">
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div id="pourOverGuideBox" class="bg-white rounded-xl shadow-md p-5 mb-6 hidden">
-                    <div class="flex justify-between items-center mb-3 border-b pb-2">
-                        <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wide">⏱️ Průvodce nálevy</h3>
-                        <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
-                            <input type="checkbox" id="pourOverSoundToggle" checked class="accent-amber-600">
-                            <span>🔔 Zvuk</span>
+                <!-- Circular Stopwatch Card -->
+                <div class="kd-card p-5 flex flex-col items-center text-center space-y-4">
+                    <div class="relative w-44 h-44 flex items-center justify-center">
+                        <svg class="w-44 h-44 -rotate-90" viewBox="0 0 180 180" aria-hidden="true">
+                            <circle cx="90" cy="90" r="78" fill="none" stroke-width="8" style="stroke: var(--kd-surface-soft);"></circle>
+                            <circle id="timerProgressRing" cx="90" cy="90" r="78" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="490.09" stroke-dashoffset="490.09" style="stroke: var(--kd-accent); transition: stroke-dashoffset 120ms linear;"></circle>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <div id="display" class="kd-serif text-4xl font-bold kd-num tracking-tight">00:00.0</div>
+                            <div id="timerTargetLabel" class="text-xs kd-muted kd-num mt-1">Cíl 3:30</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2.5 w-full">
+                        <button id="startBtn" type="button" class="kd-btn kd-btn-botanical flex-1 py-2.5 rounded-xl font-bold text-sm">Start</button>
+                        <button id="stopBtn" type="button" class="kd-btn kd-btn-accent-soft flex-1 py-2.5 rounded-xl font-bold text-sm">Pauza</button>
+                        <button id="resetBtn" type="button" class="kd-btn kd-btn-soft px-4 py-2.5 rounded-xl font-semibold text-sm">Reset</button>
+                    </div>
+                </div>
+
+                <!-- Pour-over Guide -->
+                <div id="pourOverGuideBox" class="kd-card p-4 hidden space-y-3">
+                    <div class="flex justify-between items-center pb-2 border-b kd-divider">
+                        <h3 class="text-sm font-bold">Průvodce nálevy</h3>
+                        <label class="flex items-center gap-1.5 text-xs kd-muted cursor-pointer select-none">
+                            <input type="checkbox" id="pourOverSoundToggle" checked class="rounded">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+                                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+                            </svg>
+                            <span>Zvuk</span>
                         </label>
                     </div>
                     <div id="pourOverStepsList" class="space-y-2"></div>
                 </div>
 
-                <div class="bg-white rounded-xl shadow-md p-6 mb-6 text-center">
-                    <div id="display" class="text-5xl font-mono mb-4 text-slate-700">00:00.0</div>
-                    <div class="flex justify-center space-x-3">
-                        <button id="startBtn" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-lg font-semibold transition">Start</button>
-                        <button id="stopBtn" type="button" class="bg-rose-600 hover:bg-rose-700 text-white px-5 py-2 rounded-lg font-semibold transition">Stop</button>
-                        <button id="resetBtn" type="button" class="bg-slate-500 hover:bg-slate-600 text-white px-5 py-2 rounded-lg font-semibold transition">Reset</button>
-                    </div>
-                </div>
-                <button id="triggerModalBtn" type="button" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-lg shadow-lg transition">Dokončit a Hodnotit</button>
+                <button id="triggerModalBtn" type="button" class="kd-btn kd-btn-primary w-full font-bold py-3.5 rounded-2xl text-sm shadow-sm">Dokončit a hodnotit šálek</button>
             </div>
 
-            <!-- COFFEES -->
-            <div id="viewCoffees" class="hidden">
-                <div class="bg-white rounded-xl shadow-md p-6 mb-6">
-                    <h2 class="text-lg font-bold mb-4 border-b pb-2 text-slate-700">Přidat nové zrno</h2>
+            <!-- COFFEES (ZÁSOBY - MOJE KÁVY) -->
+            <div id="viewCoffees" class="hidden space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="kd-seg flex-1">
+                        <button type="button" onclick="KD.switchView('coffees')" class="kd-seg-btn kd-seg-btn-active w-1/2 py-1.5 text-xs text-center">Moje kávy</button>
+                        <button type="button" onclick="KD.switchView('roasters')" class="kd-seg-btn w-1/2 py-1.5 text-xs text-center">Pražírny</button>
+                    </div>
+                    <button id="toggleAddCoffeeBtn" type="button" class="kd-btn kd-btn-primary shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        <span>Přidat zrno</span>
+                    </button>
+                </div>
+
+                <!-- Collapsible Add Coffee Form -->
+                <div id="addCoffeeFormCard" class="hidden kd-card p-5 space-y-3.5">
+                    <div class="flex items-center justify-between pb-2 border-b kd-divider">
+                        <h2 class="kd-serif text-lg font-bold">Přidat nové zrno</h2>
+                        <button type="button" onclick="KD.toggleAddCoffeeForm?.(false)" class="text-xs font-semibold kd-muted">Zavřít</button>
+                    </div>
                     <div class="space-y-3">
                         <div>
-                            <label class="text-xs text-slate-500 block mb-1">Předvolba podle původu (volitelné)</label>
-                            <select id="originPreset" class="w-full border-gray-300 border rounded-lg p-2 text-sm bg-slate-50">
+                            <label for="originPreset" class="text-xs font-semibold kd-muted block mb-1">Předvolba podle původu</label>
+                            <select id="originPreset" class="kd-input">
                                 <option value="">Vlastní profil (nevyplňovat)</option>
                                 <option value="Etiopie">Etiopie</option>
                                 <option value="Brazílie">Brazílie</option>
@@ -268,101 +348,122 @@
                             </select>
                         </div>
 
-                        <input type="text" id="newCoffeeName" placeholder="Název kávy" class="w-full border rounded-lg p-2">
-                        <select id="newCoffeeRoaster" class="w-full border-gray-300 border rounded-lg p-2 bg-white">
-                            <option value="" disabled selected>Vyberte pražírnu...</option>
+                        <input type="text" id="newCoffeeName" placeholder="Název kávy" class="kd-input">
+                        <select id="newCoffeeRoaster" class="kd-input">
+                            <option value="" disabled selected>Vyberte pražírnu…</option>
                         </select>
 
-                        <div class="grid grid-cols-3 gap-2">
+                        <div class="grid grid-cols-2 gap-2.5">
                             <div>
-                                <label class="text-[11px] text-slate-500 block mb-1">Balení (g)</label>
-                                <input type="number" id="cWeight" placeholder="250" min="1" class="w-full border rounded-lg p-2 text-sm">
+                                <label for="cWeight" class="text-xs font-semibold kd-muted block mb-1">Balení (g)</label>
+                                <input type="number" id="cWeight" placeholder="250" min="1" class="kd-input kd-num">
                             </div>
                             <div>
-                                <label class="text-[11px] text-slate-500 block mb-1">Datum pražení</label>
-                                <input type="date" id="cRoastDate" class="w-full border rounded-lg p-2 text-xs">
+                                <label for="cPrice" class="text-xs font-semibold kd-muted block mb-1">Cena (Kč)</label>
+                                <input type="number" id="cPrice" placeholder="320" min="0" class="kd-input kd-num">
                             </div>
-                            <div>
-                                <label class="text-[11px] text-slate-500 block mb-1">Cena (Kč)</label>
-                                <input type="number" id="cPrice" placeholder="320" min="0" class="w-full border rounded-lg p-2 text-sm">
-                            </div>
-                        </div>
-
-                        <div class="bg-slate-50 p-3 rounded-lg border text-sm space-y-2">
-                            <p class="text-xs font-bold text-slate-500 uppercase mb-1">Očekávaný profil zrna</p>
-                            <div>
-                                <div class="flex justify-between text-xs mb-0.5"><span>Hořkost</span><span id="valCBitter" class="font-bold">5</span></div>
-                                <input type="range" id="cBitter" min="1" max="10" value="5" class="accent-slate-700">
-                            </div>
-                            <div>
-                                <div class="flex justify-between text-xs mb-0.5"><span>Acidita</span><span id="valCAcid" class="font-bold">5</span></div>
-                                <input type="range" id="cAcid" min="1" max="10" value="5" class="accent-amber-500">
-                            </div>
-                            <div>
-                                <div class="flex justify-between text-xs mb-0.5"><span>Sladkost</span><span id="valCSweet" class="font-bold">5</span></div>
-                                <input type="range" id="cSweet" min="1" max="10" value="5" class="accent-pink-500">
-                            </div>
-                            <div>
-                                <div class="flex justify-between text-xs mb-0.5"><span>Tělo</span><span id="valCBody" class="font-bold">5</span></div>
-                                <input type="range" id="cBody" min="1" max="10" value="5" class="accent-amber-800">
+                            <div class="col-span-2">
+                                <label for="cRoastDate" class="text-xs font-semibold kd-muted block mb-1">Datum pražení</label>
+                                <input type="date" id="cRoastDate" class="kd-input kd-num">
                             </div>
                         </div>
 
-                        <textarea id="cNotes" rows="2" placeholder="Typické tóny (např. ořechy, čokoláda...)" class="w-full border rounded-lg p-2 text-sm"></textarea>
-
-                        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
-                            <label class="text-xs font-bold text-slate-500 block mb-1">Fotka balíčku (volitelné)</label>
-                            <input type="file" id="cPhotoInput" accept="image/*" class="w-full text-xs text-slate-500">
-                            <img id="cPhotoPreview" src="" alt="Náhled kávy" class="hidden mt-2 w-full max-h-40 object-cover rounded-lg border">
+                        <div class="kd-soft p-3.5 rounded-xl space-y-2.5 text-xs">
+                            <div class="font-bold">Očekávaný profil zrna</div>
+                            <div>
+                                <div class="flex justify-between mb-0.5"><span>Hořkost</span><span id="valCBitter" class="font-bold kd-num">5</span></div>
+                                <input type="range" id="cBitter" min="1" max="10" value="5">
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-0.5"><span>Acidita</span><span id="valCAcid" class="font-bold kd-num">5</span></div>
+                                <input type="range" id="cAcid" min="1" max="10" value="5">
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-0.5"><span>Sladkost</span><span id="valCSweet" class="font-bold kd-num">5</span></div>
+                                <input type="range" id="cSweet" min="1" max="10" value="5" class="kd-range-botanical">
+                            </div>
+                            <div>
+                                <div class="flex justify-between mb-0.5"><span>Tělo</span><span id="valCBody" class="font-bold kd-num">5</span></div>
+                                <input type="range" id="cBody" min="1" max="10" value="5">
+                            </div>
                         </div>
 
-                        <button id="saveCoffeeBtn" type="button" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-lg transition">Uložit do číselníku</button>
+                        <textarea id="cNotes" rows="2" placeholder="Typické tóny (např. ořechy, čokoláda…)" class="kd-input"></textarea>
+
+                        <div class="kd-soft p-3 rounded-xl space-y-2">
+                            <label for="cPhotoInput" class="text-xs font-semibold kd-muted block">Fotka balíčku (volitelné)</label>
+                            <input type="file" id="cPhotoInput" accept="image/*" class="w-full text-xs kd-muted">
+                            <img id="cPhotoPreview" src="" alt="Náhled kávy" class="hidden mt-2 w-full max-h-40 object-cover rounded-lg border kd-divider">
+                        </div>
+
+                        <button id="saveCoffeeBtn" type="button" class="kd-btn kd-btn-botanical w-full font-bold py-3 rounded-xl text-sm">Uložit do zásob</button>
                     </div>
                 </div>
 
-                <h2 class="text-lg font-bold mb-3 text-slate-700">Uložená zrna</h2>
-                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3 mb-4 space-y-2">
-                    <input type="text" id="coffeeSearchInput" placeholder="Hledat kávu, pražírnu, tóny..." class="w-full border rounded-lg p-2 text-sm">
+                <!-- Search & Filters -->
+                <div class="kd-card p-3.5 space-y-2.5">
+                    <input type="text" id="coffeeSearchInput" placeholder="Hledat kávu, pražírnu, tóny…" class="kd-input">
                     <div class="flex gap-2">
-                        <select id="coffeeRoasterFilter" class="w-1/2 border rounded-lg p-2 text-xs bg-white">
+                        <select id="coffeeRoasterFilter" class="kd-input text-xs">
                             <option value="all">Všechny pražírny</option>
                         </select>
-                        <select id="coffeeStatusFilter" class="w-1/2 border rounded-lg p-2 text-xs bg-white">
+                        <select id="coffeeStatusFilter" class="kd-input text-xs">
                             <option value="active">Aktivní zásoby</option>
                             <option value="finished">Dopité</option>
                             <option value="all">Všechny kávy</option>
                         </select>
                     </div>
                 </div>
+
                 <div id="coffeeList" class="space-y-3"></div>
             </div>
 
-            <!-- ROASTERS -->
-            <div id="viewRoasters" class="hidden">
-                <div class="bg-white rounded-xl shadow-md p-6 mb-6">
-                    <h2 class="text-lg font-bold mb-4 border-b pb-2 text-slate-700">Nová pražírna</h2>
-                    <div class="space-y-3">
-                        <input type="text" id="newRoasterName" placeholder="Název pražírny" class="w-full border rounded-lg p-2">
-                        <input type="text" id="newRoasterLocation" placeholder="Město / Lokalita" class="w-full border rounded-lg p-2">
-                        <button id="saveRoasterBtn" type="button" class="w-full bg-amber-800 hover:bg-amber-900 text-white font-bold py-2 rounded-lg transition">Přidat do seznamu</button>
+            <!-- ROASTERS (ZÁSOBY - PRAŽÍRNY) -->
+            <div id="viewRoasters" class="hidden space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="kd-seg flex-1">
+                        <button type="button" onclick="KD.switchView('coffees')" class="kd-seg-btn w-1/2 py-1.5 text-xs text-center">Moje kávy</button>
+                        <button type="button" onclick="KD.switchView('roasters')" class="kd-seg-btn kd-seg-btn-active w-1/2 py-1.5 text-xs text-center">Pražírny</button>
                     </div>
+                    <button id="toggleAddRoasterBtn" type="button" class="kd-btn kd-btn-primary shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        <span>Přidat pražírnu</span>
+                    </button>
                 </div>
 
-                <div class="mb-4">
-                    <h2 class="text-lg font-bold text-slate-700">Hodnocení komunity</h2>
-                    <p class="text-sm text-slate-500">Kliknutím na hvězdičku přidáš vlastní hodnocení.</p>
+                <!-- Collapsible Add Roaster Form -->
+                <div id="addRoasterFormCard" class="hidden kd-card p-5 space-y-3">
+                    <div class="flex items-center justify-between pb-2 border-b kd-divider">
+                        <h2 class="kd-serif text-lg font-bold">Nová pražírna</h2>
+                        <button type="button" onclick="KD.toggleAddRoasterForm?.(false)" class="text-xs font-semibold kd-muted">Zavřít</button>
+                    </div>
+                    <input type="text" id="newRoasterName" placeholder="Název pražírny" class="kd-input">
+                    <input type="text" id="newRoasterLocation" placeholder="Město / Lokalita" class="kd-input">
+                    <button id="saveRoasterBtn" type="button" class="kd-btn kd-btn-botanical w-full font-bold py-2.5 rounded-xl text-sm">Přidat do seznamu</button>
                 </div>
-                <div id="roasterList" class="space-y-3 pb-10"></div>
+
+                <div>
+                    <h2 class="kd-serif text-xl font-bold">Hodnocení komunity</h2>
+                    <p class="text-xs kd-muted mt-0.5">Kliknutím na hvězdičku přidáte vlastní hodnocení.</p>
+                </div>
+                <div id="roasterList" class="space-y-3 pb-4"></div>
             </div>
 
-            <!-- CONSUMED -->
-            <div id="viewConsumed" class="hidden">
-                <div class="bg-white rounded-xl shadow-md p-6 mb-6">
-                    <h2 class="text-lg font-bold mb-4 border-b pb-2 text-slate-700">Rychlý záznam z kavárny</h2>
+            <!-- CONSUMED (ZAPSAT KÁVU VENKU) -->
+            <div id="viewConsumed" class="hidden space-y-4">
+                <div class="flex items-center justify-between">
+                    <button type="button" onclick="KD.switchView('archive'); KD.switchArchiveTab?.('consumed');" class="kd-btn kd-btn-soft px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                        <span>Zpět do deníku</span>
+                    </button>
+                </div>
+
+                <div class="kd-card p-5 space-y-4">
+                    <h2 class="kd-serif text-xl font-bold pb-2 border-b kd-divider">Rychlý záznam z kavárny</h2>
                     <div class="space-y-4">
                         <div>
-                            <label class="text-xs text-slate-500 block mb-1">Jakou kávu jste měli?</label>
-                            <select id="consumedType" class="w-full border-gray-300 border rounded-lg p-2 font-semibold bg-white">
+                            <label for="consumedType" class="text-xs font-semibold kd-muted block mb-1">Jakou kávu jste měli?</label>
+                            <select id="consumedType" class="kd-input font-semibold">
                                 <option value="Espresso">Espresso</option>
                                 <option value="Lungo">Lungo</option>
                                 <option value="Americano">Americano</option>
@@ -375,461 +476,504 @@
                             </select>
                         </div>
                         <div>
-                            <label class="text-xs text-slate-500 block mb-1">Místo / Podnik</label>
-                            <div class="flex space-x-2">
-                                <input type="text" id="consumedLocation" placeholder="Kde se nacházíte?" class="w-full border rounded-lg p-2 text-sm">
-                                <button id="btnFindLocation" type="button" class="bg-blue-100 text-blue-700 px-3 py-2 rounded-lg hover:bg-blue-200" title="Zjistit polohu">📍</button>
+                            <label for="consumedLocation" class="text-xs font-semibold kd-muted block mb-1">Místo / Podnik</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="consumedLocation" placeholder="Kde se nacházíte?" class="kd-input">
+                                <button id="btnFindLocation" type="button" class="kd-btn kd-btn-accent-soft shrink-0 px-3.5 py-2 rounded-xl flex items-center justify-center" title="Zjistit polohu" aria-label="Zjistit polohu">
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+                                        <circle cx="12" cy="10" r="3"/>
+                                    </svg>
+                                </button>
                             </div>
-                            <div id="mapPreview" class="w-full h-40 rounded-lg mt-2 hidden z-0 relative border border-slate-200"></div>
+                            <div id="mapPreview" class="w-full h-40 rounded-xl mt-2 hidden z-0 relative border kd-divider"></div>
                         </div>
                         <div>
-                            <label class="text-xs text-slate-500 block mb-1">Cena (Kč, volitelné)</label>
-                            <input type="number" id="consPrice" placeholder="např. 85" min="0" class="w-full border rounded-lg p-2 text-sm">
+                            <label for="consPrice" class="text-xs font-semibold kd-muted block mb-1">Cena (Kč, volitelné)</label>
+                            <input type="number" id="consPrice" placeholder="např. 85" min="0" class="kd-input kd-num">
                         </div>
-                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 mt-2 space-y-3">
-                            <h3 class="text-sm font-bold text-slate-600 mb-2">Jak chutnala?</h3>
-                            <div class="flex flex-col">
-                                <div class="flex justify-between text-xs"><span>Hořkost</span><span id="valConsBitter" class="font-bold">5</span></div>
-                                <input type="range" id="consBitter" min="1" max="10" value="5" class="accent-slate-700">
+
+                        <div class="kd-soft p-3.5 rounded-xl space-y-2.5 text-xs">
+                            <h3 class="text-sm font-bold">Jak chutnala?</h3>
+                            <div>
+                                <div class="flex justify-between mb-0.5"><span>Hořkost</span><span id="valConsBitter" class="font-bold kd-num">5</span></div>
+                                <input type="range" id="consBitter" min="1" max="10" value="5">
                             </div>
-                            <div class="flex flex-col">
-                                <div class="flex justify-between text-xs"><span>Acidita</span><span id="valConsAcid" class="font-bold">5</span></div>
-                                <input type="range" id="consAcid" min="1" max="10" value="5" class="accent-amber-500">
+                            <div>
+                                <div class="flex justify-between mb-0.5"><span>Acidita</span><span id="valConsAcid" class="font-bold kd-num">5</span></div>
+                                <input type="range" id="consAcid" min="1" max="10" value="5">
                             </div>
-                            <div class="flex flex-col">
-                                <div class="flex justify-between text-xs"><span>Sladkost</span><span id="valConsSweet" class="font-bold">5</span></div>
-                                <input type="range" id="consSweet" min="1" max="10" value="5" class="accent-pink-500">
+                            <div>
+                                <div class="flex justify-between mb-0.5"><span>Sladkost</span><span id="valConsSweet" class="font-bold kd-num">5</span></div>
+                                <input type="range" id="consSweet" min="1" max="10" value="5" class="kd-range-botanical">
                             </div>
-                            <div class="flex flex-col">
-                                <div class="flex justify-between text-xs"><span>Tělo</span><span id="valConsBody" class="font-bold">5</span></div>
-                                <input type="range" id="consBody" min="1" max="10" value="5" class="accent-amber-800">
+                            <div>
+                                <div class="flex justify-between mb-0.5"><span>Tělo</span><span id="valConsBody" class="font-bold kd-num">5</span></div>
+                                <input type="range" id="consBody" min="1" max="10" value="5">
                             </div>
-                            <div class="mt-4 pt-4 border-t border-slate-200">
-                                <div class="flex justify-between items-center text-sm font-semibold text-slate-600 mb-2">
+                            <div class="pt-3 border-t kd-divider">
+                                <div class="flex justify-between items-center text-sm font-semibold mb-1.5">
                                     <span>Celková spokojenost</span>
-                                    <span class="flex items-center gap-1.5"><span id="valConsSatisfaction" class="font-bold">50%</span><span id="consEmoji" class="text-xl">😐</span></span>
+                                    <span class="flex items-center gap-2">
+                                        <span id="valConsSatisfaction" class="font-bold kd-num">50%</span>
+                                        <span id="consEmoji" class="kd-pill kd-pill-muted">V normě</span>
+                                    </span>
                                 </div>
-                                <input type="range" id="consSatisfaction" min="0" max="100" value="50" style="accent-color: hsl(60, 80%, 45%);">
+                                <input type="range" id="consSatisfaction" min="0" max="100" value="50" class="kd-range-botanical">
                             </div>
                         </div>
-                        <textarea id="consNotes" rows="2" placeholder="Zajímavosti, pražírna, typ zrna..." class="w-full border rounded-lg p-2 text-sm"></textarea>
 
-                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
-                            <label class="text-xs font-bold text-slate-600 block mb-1">Fotka kávy (volitelné)</label>
-                            <input type="file" id="consPhotoInput" accept="image/*" class="w-full text-xs text-slate-500">
-                            <img id="consPhotoPreview" src="" alt="Náhled kávy venku" class="hidden mt-2 w-full max-h-40 object-cover rounded-lg border">
+                        <textarea id="consNotes" rows="2" placeholder="Zajímavosti, pražírna, typ zrna…" class="kd-input"></textarea>
+
+                        <div class="kd-soft p-3 rounded-xl space-y-2">
+                            <label for="consPhotoInput" class="text-xs font-semibold kd-muted block">Fotka kávy (volitelné)</label>
+                            <input type="file" id="consPhotoInput" accept="image/*" class="w-full text-xs kd-muted">
+                            <img id="consPhotoPreview" src="" alt="Náhled kávy venku" class="hidden mt-2 w-full max-h-40 object-cover rounded-lg border kd-divider">
                         </div>
 
-                        <div class="mt-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
-                            <label class="text-xs font-bold text-slate-600 block mb-2">Sdílení</label>
-                            <select id="consVisibility" class="w-full border-gray-300 border rounded-lg p-2 text-sm bg-white">
-                                <option value="private">🔒 Soukromé (vidím jen já)</option>
-                                <option value="friends">👥 Sledovaní (vidí moji sledující)</option>
-                                <option value="public">🌍 Veřejné (vidí všichni)</option>
+                        <div class="kd-soft p-3 rounded-xl space-y-1.5">
+                            <label for="consVisibility" class="text-xs font-semibold kd-muted block">Sdílení</label>
+                            <select id="consVisibility" class="kd-input">
+                                <option value="private">Soukromé (vidím jen já)</option>
+                                <option value="friends">Sledovaní (vidí moji sledující)</option>
+                                <option value="public">Veřejné (vidí všichni)</option>
                             </select>
                         </div>
 
-                        <button id="saveConsumedBtn" type="button" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-lg shadow-lg transition">Uložit záznam</button>
+                        <button id="saveConsumedBtn" type="button" class="kd-btn kd-btn-primary w-full font-bold py-3.5 rounded-xl text-sm shadow-sm">Uložit záznam</button>
                     </div>
                 </div>
             </div>
 
-            <!-- ARCHIVE -->
-            <div id="viewArchive" class="hidden">
-                <div class="flex mb-4 bg-slate-200 rounded-lg p-1">
-                    <button id="tabArchiveBrews" type="button" onclick="KD.switchArchiveTab?.('brews')" class="w-1/2 text-center py-2 text-sm font-bold rounded-md bg-white shadow text-amber-700">Moje přípravy</button>
-                    <button id="tabArchiveConsumed" type="button" onclick="KD.switchArchiveTab?.('consumed')" class="w-1/2 text-center py-2 text-sm font-bold rounded-md text-slate-500 hover:text-slate-700">Káva venku</button>
+            <!-- ARCHIVE (DENÍK) -->
+            <div id="viewArchive" class="hidden space-y-4">
+                <div class="kd-seg">
+                    <button id="tabArchiveBrews" type="button" onclick="KD.switchArchiveTab?.('brews')" class="kd-seg-btn kd-seg-btn-active w-1/2 text-center py-2 text-xs">Moje přípravy</button>
+                    <button id="tabArchiveConsumed" type="button" onclick="KD.switchArchiveTab?.('consumed')" class="kd-seg-btn w-1/2 text-center py-2 text-xs">Káva venku</button>
                 </div>
 
-                <div id="archiveBrewsSection">
-                    <div class="bg-white rounded-xl shadow-md p-4 mb-6">
-                        <button id="toggleFilterBtn" type="button" class="w-full flex justify-between items-center text-slate-700 font-bold uppercase tracking-wide focus:outline-none">
-                            <span class="text-sm">Filtrování</span>
-                            <svg id="filterIcon" class="w-5 h-5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                <div id="archiveBrewsSection" class="space-y-4">
+                    <div class="kd-card p-3.5">
+                        <button id="toggleFilterBtn" type="button" class="w-full flex justify-between items-center font-semibold text-sm focus:outline-none">
+                            <span class="flex items-center gap-2">
+                                <svg class="w-4 h-4 kd-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                                <span>Filtrovat přípravy</span>
+                            </span>
+                            <svg id="filterIcon" class="w-4 h-4 kd-muted transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                         </button>
-                        <div id="filterPanel" class="filter-content space-y-3">
-                            <div class="flex space-x-2">
-                                <select id="filterCoffeeName" class="w-1/2 border rounded p-2 text-sm"><option value="all">Všechny kávy</option></select>
-                                <select id="filterRoaster" class="w-1/2 border rounded p-2 text-sm"><option value="all">Všechny pražírny</option></select>
+                        <div id="filterPanel" class="filter-content space-y-2.5">
+                            <div class="grid grid-cols-2 gap-2">
+                                <select id="filterCoffeeName" class="kd-input text-xs"><option value="all">Všechny kávy</option></select>
+                                <select id="filterRoaster" class="kd-input text-xs"><option value="all">Všechny pražírny</option></select>
                             </div>
-                            <div class="flex space-x-2">
-                                <select id="filterMethod" class="w-1/2 border rounded p-2 text-sm">
-                                    <option value="all">Všechny metody</option>
-                                </select>
-                                <input type="number" id="filterWeight" placeholder="Dávka IN (g)" class="w-1/2 border rounded p-2 text-sm">
+                            <div class="grid grid-cols-2 gap-2">
+                                <select id="filterMethod" class="kd-input text-xs"><option value="all">Všechny metody</option></select>
+                                <input type="number" id="filterWeight" placeholder="Dávka IN (g)" class="kd-input text-xs kd-num">
                             </div>
-                            <input type="text" id="filterNotes" placeholder="Hledat v poznámkách" class="w-full border rounded p-2 text-sm">
-                            <button id="clearFiltersBtn" type="button" class="w-full bg-slate-100 text-slate-500 py-2 rounded text-sm">Vymazat filtry</button>
+                            <input type="text" id="filterNotes" placeholder="Hledat v poznámkách…" class="kd-input text-xs">
+                            <button id="clearFiltersBtn" type="button" class="kd-btn kd-btn-soft w-full py-2 rounded-xl text-xs font-semibold">Vymazat filtry</button>
                         </div>
                     </div>
-                    <div id="logList" class="space-y-4"></div>
+                    <div id="logList" class="space-y-3"></div>
                 </div>
 
-                <div id="archiveConsumedSection" class="hidden">
-                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3 mb-4 space-y-2">
+                <div id="archiveConsumedSection" class="hidden space-y-4">
+                    <button type="button" onclick="KD.switchView('consumed')" class="kd-btn kd-btn-primary w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        <span>Zapsat kávu venku</span>
+                    </button>
+
+                    <div class="kd-card p-3.5 space-y-2.5">
                         <div class="flex gap-2">
-                            <input type="text" id="consumedSearchInput" placeholder="Hledat kavárnu, nápoj, poznámky..." class="w-full border rounded-lg p-2 text-sm">
-                            <select id="consumedMinSatFilter" class="shrink-0 border rounded-lg p-2 text-xs bg-white">
+                            <input type="text" id="consumedSearchInput" placeholder="Hledat kavárnu, nápoj, poznámky…" class="kd-input">
+                            <select id="consumedMinSatFilter" class="kd-input shrink-0 w-24 text-xs kd-num">
                                 <option value="all">Vše</option>
-                                <option value="70">≥ 70%</option>
-                                <option value="85">≥ 85%</option>
+                                <option value="70">≥ 70 %</option>
+                                <option value="85">≥ 85 %</option>
                             </select>
                         </div>
-                        <div class="flex bg-slate-100 rounded-lg p-1">
-                            <button id="btnConsumedViewList" type="button" class="w-1/2 py-1.5 text-xs font-bold rounded-md bg-white shadow text-blue-700">📋 Seznam</button>
-                            <button id="btnConsumedViewMap" type="button" class="w-1/2 py-1.5 text-xs font-bold rounded-md text-slate-500">🗺️ Mapa kaváren</button>
+                        <div class="kd-seg">
+                            <button id="btnConsumedViewList" type="button" class="kd-seg-btn kd-seg-btn-active w-1/2 py-1.5 text-xs">Seznam</button>
+                            <button id="btnConsumedViewMap" type="button" class="kd-seg-btn w-1/2 py-1.5 text-xs">Mapa kaváren</button>
                         </div>
                     </div>
-                    <div id="allCafesMapContainer" class="hidden w-full h-80 rounded-xl border border-slate-200 mb-4 z-0 relative"></div>
-                    <div id="consumedLogList" class="space-y-4"></div>
+                    <div id="allCafesMapContainer" class="hidden w-full h-80 rounded-2xl border kd-divider z-0 relative overflow-hidden"></div>
+                    <div id="consumedLogList" class="space-y-3"></div>
                 </div>
             </div>
 
         </main>
 
-        <!-- BOTTOM NAVIGATION -->
-        <nav id="bottomNav" class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-20 px-2 py-1.5 shadow-[0_-2px_10px_rgba(0,0,0,0.06)]">
+        <!-- BOTTOM NAVIGATION (5 TABS) -->
+        <nav id="bottomNav" class="fixed bottom-0 inset-x-0 z-20 px-2 py-1.5">
             <div class="max-w-md mx-auto grid grid-cols-5 gap-1">
-                <button type="button" data-view="home" onclick="KD.switchView('home')" class="nav-active flex flex-col items-center justify-center py-1 rounded-xl text-slate-500">
-                    <span class="text-lg leading-none">🏠</span>
-                    <span class="text-[10px] font-bold mt-1">Domů</span>
+                <button type="button" data-view="home" onclick="KD.switchView('home')" class="nav-active flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-semibold">
+                    <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                        <polyline points="9 22 9 12 15 12 15 22"/>
+                    </svg>
+                    <span>Dnes</span>
                 </button>
-                <button type="button" data-view="prep" onclick="KD.switchView('prep')" class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-500">
-                    <span class="text-lg leading-none">☕</span>
-                    <span class="text-[10px] font-bold mt-1">Příprava</span>
+                <button type="button" data-view="prep" onclick="KD.switchView('prep')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-semibold">
+                    <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="13" r="8"/>
+                        <path d="M12 9v4l2 2"/>
+                        <path d="M5 3 2 6"/>
+                        <path d="m22 6-3-3"/>
+                        <path d="M12 2v3"/>
+                    </svg>
+                    <span>Příprava</span>
                 </button>
-                <button type="button" data-view="consumed" onclick="KD.switchView('consumed')" class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-500">
-                    <span class="text-lg leading-none">🥤</span>
-                    <span class="text-[10px] font-bold mt-1">Venku</span>
+                <button type="button" data-view="coffees" onclick="KD.switchView('coffees')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-semibold">
+                    <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+                        <path d="m3.3 7 8.7 5 8.7-5"/>
+                        <path d="M12 22V12"/>
+                    </svg>
+                    <span>Zásoby</span>
                 </button>
-                <button type="button" data-view="archive" onclick="KD.switchView('archive')" class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-500">
-                    <span class="text-lg leading-none">🗄️</span>
-                    <span class="text-[10px] font-bold mt-1">Archiv</span>
+                <button type="button" data-view="archive" onclick="KD.switchView('archive')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-semibold">
+                    <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+                    </svg>
+                    <span>Deník</span>
                 </button>
-                <button type="button" data-view="community" onclick="KD.switchView('community')" class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-500">
-                    <span class="text-lg leading-none">🤝</span>
-                    <span class="text-[10px] font-bold mt-1">Komunita</span>
+                <button type="button" data-view="community" onclick="KD.switchView('community')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-semibold">
+                    <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                    <span>Komunita</span>
                 </button>
             </div>
         </nav>
     </div>
 
     <!-- CUSTOM METHOD MODAL -->
-    <div id="customMethodModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 modal-hidden modal-transition px-4">
-        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
-            <h2 class="text-xl font-bold text-slate-800 mb-4 border-b pb-2">Vlastní metoda přípravy</h2>
+    <div id="customMethodModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 modal-hidden modal-transition px-4">
+        <div class="kd-modal-panel w-full max-w-sm rounded-3xl p-6 max-h-[90vh] overflow-y-auto space-y-4">
+            <h2 class="kd-serif text-xl font-bold pb-2 border-b kd-divider">Vlastní metoda přípravy</h2>
             <div class="space-y-3">
                 <div>
-                    <label class="text-xs text-slate-500 block mb-1">Název metody</label>
-                    <input type="text" id="cmName" placeholder="např. Origami Dripper" class="w-full border rounded-lg p-2 text-sm">
+                    <label for="cmName" class="text-xs font-semibold kd-muted block mb-1">Název metody</label>
+                    <input type="text" id="cmName" placeholder="např. Origami Dripper" class="kd-input">
                 </div>
                 <div class="grid grid-cols-3 gap-2">
                     <div>
-                        <label class="text-xs text-slate-500 block mb-1">IN (g)</label>
-                        <input type="number" step="0.1" id="cmDose" value="15" class="w-full border rounded-lg p-2 text-sm">
+                        <label for="cmDose" class="text-xs font-semibold kd-muted block mb-1">IN (g)</label>
+                        <input type="number" step="0.1" id="cmDose" value="15" class="kd-input kd-num">
                     </div>
                     <div>
-                        <label class="text-xs text-slate-500 block mb-1">Poměr</label>
-                        <input type="number" step="0.1" id="cmRatio" value="16" class="w-full border rounded-lg p-2 text-sm">
+                        <label for="cmRatio" class="text-xs font-semibold kd-muted block mb-1">Poměr</label>
+                        <input type="number" step="0.1" id="cmRatio" value="16" class="kd-input kd-num">
                     </div>
                     <div>
-                        <label class="text-xs text-slate-500 block mb-1">Čas (s)</label>
-                        <input type="number" id="cmTime" value="180" class="w-full border rounded-lg p-2 text-sm">
+                        <label for="cmTime" class="text-xs font-semibold kd-muted block mb-1">Čas (s)</label>
+                        <input type="number" id="cmTime" value="180" class="kd-input kd-num">
                     </div>
                 </div>
                 <div>
-                    <label class="text-xs text-slate-500 block mb-1">Doporučené mletí</label>
-                    <input type="text" id="cmGrind" placeholder="střední" class="w-full border rounded-lg p-2 text-sm">
+                    <label for="cmGrind" class="text-xs font-semibold kd-muted block mb-1">Doporučené mletí</label>
+                    <input type="text" id="cmGrind" placeholder="střední" class="kd-input">
                 </div>
                 <div>
-                    <label class="text-xs text-slate-500 block mb-1">Poznámka k receptu</label>
-                    <textarea id="cmNote" rows="2" placeholder="Postup nebo tip..." class="w-full border rounded-lg p-2 text-sm"></textarea>
+                    <label for="cmNote" class="text-xs font-semibold kd-muted block mb-1">Poznámka k receptu</label>
+                    <textarea id="cmNote" rows="2" placeholder="Postup nebo tip…" class="kd-input"></textarea>
                 </div>
-                <div class="flex space-x-3 pt-2">
-                    <button type="button" onclick="KD.closeCustomMethodModal?.()" class="w-1/3 bg-slate-200 py-2 rounded-lg text-sm font-semibold">Zrušit</button>
-                    <button type="button" onclick="KD.saveCustomMethod?.()" class="w-2/3 bg-amber-600 text-white font-bold py-2 rounded-lg text-sm">Uložit metodu</button>
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" onclick="KD.closeCustomMethodModal?.()" class="kd-btn kd-btn-soft w-1/3 py-2.5 rounded-xl text-sm font-semibold">Zrušit</button>
+                    <button type="button" onclick="KD.saveCustomMethod?.()" class="kd-btn kd-btn-primary w-2/3 py-2.5 rounded-xl text-sm font-bold">Uložit metodu</button>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- RATING MODAL -->
-    <div id="ratingModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 modal-hidden modal-transition px-4">
-        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
-            <h2 class="text-xl font-bold text-slate-800 mb-4 border-b pb-2">Chuťový profil</h2>
+    <div id="ratingModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 modal-hidden modal-transition px-4">
+        <div class="kd-modal-panel w-full max-w-sm rounded-3xl p-6 max-h-[90vh] overflow-y-auto space-y-4">
+            <h2 class="kd-serif text-xl font-bold pb-2 border-b kd-divider">Jak šálek chutnal?</h2>
             <div class="space-y-4">
-                <div class="flex flex-col">
-                    <div class="flex justify-between text-sm"><span>Hořkost</span><span id="valSliderBitter" class="font-bold">5</span></div>
-                    <div class="text-[10px] text-slate-400 mb-1 leading-tight">Chuťový vjem vznikající při delší extrakci.</div>
-                    <input type="range" id="sliderBitter" min="1" max="10" value="5" class="accent-slate-700">
+                <div>
+                    <div class="flex justify-between text-sm font-semibold"><span>Hořkost</span><span id="valSliderBitter" class="kd-num">5</span></div>
+                    <div class="text-xs kd-muted mb-1">Chuťový vjem vznikající při delší extrakci.</div>
+                    <input type="range" id="sliderBitter" min="1" max="10" value="5">
                 </div>
-                <div class="flex flex-col">
-                    <div class="flex justify-between text-sm"><span>Acidita</span><span id="valSliderAcid" class="font-bold">5</span></div>
-                    <div class="text-[10px] text-slate-400 mb-1 leading-tight">Nositelka svěžesti, často s ovocnými tóny.</div>
-                    <input type="range" id="sliderAcid" min="1" max="10" value="5" class="accent-amber-500">
+                <div>
+                    <div class="flex justify-between text-sm font-semibold"><span>Acidita</span><span id="valSliderAcid" class="kd-num">5</span></div>
+                    <div class="text-xs kd-muted mb-1">Nositelka svěžesti, často s ovocnými tóny.</div>
+                    <input type="range" id="sliderAcid" min="1" max="10" value="5">
                 </div>
-                <div class="flex flex-col">
-                    <div class="flex justify-between text-sm"><span>Sladkost</span><span id="valSliderSweet" class="font-bold">5</span></div>
-                    <div class="text-[10px] text-slate-400 mb-1 leading-tight">Přirozená chuť cukrů (med, karamel).</div>
-                    <input type="range" id="sliderSweet" min="1" max="10" value="5" class="accent-pink-500">
+                <div>
+                    <div class="flex justify-between text-sm font-semibold"><span>Sladkost</span><span id="valSliderSweet" class="kd-num">5</span></div>
+                    <div class="text-xs kd-muted mb-1">Přirozená chuť cukrů (med, karamel).</div>
+                    <input type="range" id="sliderSweet" min="1" max="10" value="5" class="kd-range-botanical">
                 </div>
-                <div class="flex flex-col">
-                    <div class="flex justify-between text-sm"><span>Tělo (Hutnost)</span><span id="valSliderBody" class="font-bold">5</span></div>
-                    <div class="text-[10px] text-slate-400 mb-1 leading-tight">Textura a fyzický pocit hutnosti v ústech.</div>
-                    <input type="range" id="sliderBody" min="1" max="10" value="5" class="accent-amber-800">
+                <div>
+                    <div class="flex justify-between text-sm font-semibold"><span>Tělo (Hutnost)</span><span id="valSliderBody" class="kd-num">5</span></div>
+                    <div class="text-xs kd-muted mb-1">Textura a fyzický pocit hutnosti v ústech.</div>
+                    <input type="range" id="sliderBody" min="1" max="10" value="5">
                 </div>
 
-                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 mt-2">
-                    <div class="flex justify-between items-center text-sm font-semibold text-slate-600 mb-2">
+                <div class="kd-soft p-3.5 rounded-xl space-y-2">
+                    <div class="flex justify-between items-center text-sm font-semibold">
                         <span>Celková spokojenost</span>
-                        <span class="flex items-center gap-1.5"><span id="valSliderSatisfaction" class="font-bold">50%</span><span id="satEmoji" class="text-2xl">😐</span></span>
+                        <span class="flex items-center gap-2">
+                            <span id="valSliderSatisfaction" class="font-bold kd-num">50%</span>
+                            <span id="satEmoji" class="kd-pill kd-pill-muted">V normě</span>
+                        </span>
                     </div>
-                    <input type="range" id="sliderSatisfaction" min="0" max="100" value="50" style="accent-color: hsl(60, 80%, 45%);">
+                    <input type="range" id="sliderSatisfaction" min="0" max="100" value="50" class="kd-range-botanical">
                 </div>
 
-                <div id="baristaAdviceBox" class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900"></div>
+                <div id="baristaAdviceBox" class="p-3.5 rounded-xl border text-xs leading-relaxed kd-advice-neutral"></div>
 
-                <textarea id="notesInput" rows="2" placeholder="Poznámky k přípravě..." class="w-full border rounded-lg p-2 text-sm"></textarea>
+                <textarea id="notesInput" rows="2" placeholder="Poznámky k přípravě…" class="kd-input"></textarea>
 
-                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                    <label class="text-xs font-bold text-slate-600 block mb-1">Fotka šálku (volitelné)</label>
-                    <input type="file" id="brewPhotoInput" accept="image/*" class="w-full text-xs text-slate-500">
-                    <img id="brewPhotoPreview" src="" alt="Náhled extrakce" class="hidden mt-2 w-full max-h-40 object-cover rounded-lg border">
+                <div class="kd-soft p-3 rounded-xl space-y-2">
+                    <label for="brewPhotoInput" class="text-xs font-semibold kd-muted block">Fotka šálku (volitelné)</label>
+                    <input type="file" id="brewPhotoInput" accept="image/*" class="w-full text-xs kd-muted">
+                    <img id="brewPhotoPreview" src="" alt="Náhled extrakce" class="hidden mt-2 w-full max-h-40 object-cover rounded-lg border kd-divider">
                 </div>
 
-                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 mt-2">
-                    <label class="text-xs font-bold text-slate-600 block mb-2">Sdílení</label>
-                    <select id="brewVisibility" class="w-full border-gray-300 border rounded-lg p-2 text-sm bg-white">
-                        <option value="private">🔒 Soukromé</option>
-                        <option value="friends">👥 Sledovaní</option>
-                        <option value="public">🌍 Veřejné</option>
+                <div class="kd-soft p-3 rounded-xl space-y-1.5">
+                    <label for="brewVisibility" class="text-xs font-semibold kd-muted block">Sdílení</label>
+                    <select id="brewVisibility" class="kd-input">
+                        <option value="private">Soukromé</option>
+                        <option value="friends">Sledovaní</option>
+                        <option value="public">Veřejné</option>
                     </select>
                 </div>
 
-                <div class="flex space-x-3 mt-4">
-                    <button id="cancelModalBtn" type="button" class="w-1/3 bg-slate-200 py-2 rounded-lg font-semibold">Zpět</button>
-                    <button id="saveFinalBtn" type="button" class="w-2/3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-lg">Uložit</button>
+                <div class="flex gap-2.5 pt-1">
+                    <button id="cancelModalBtn" type="button" class="kd-btn kd-btn-soft w-1/3 py-2.5 rounded-xl font-semibold text-sm">Zpět</button>
+                    <button id="saveFinalBtn" type="button" class="kd-btn kd-btn-botanical w-2/3 py-2.5 rounded-xl font-bold text-sm">Uložit do deníku</button>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- EDIT COFFEE MODAL -->
-    <div id="editCoffeeModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 modal-hidden modal-transition px-4">
-        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
-            <h2 class="text-xl font-bold text-slate-800 mb-4 border-b pb-2">Upravit Kávu</h2>
+    <div id="editCoffeeModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 modal-hidden modal-transition px-4">
+        <div class="kd-modal-panel w-full max-w-sm rounded-3xl p-6 max-h-[90vh] overflow-y-auto space-y-4">
+            <h2 class="kd-serif text-xl font-bold pb-2 border-b kd-divider">Upravit kávu</h2>
             <input type="hidden" id="editCoffeeId">
             <div class="space-y-3">
-                <input type="text" id="ecName" class="w-full border rounded-lg p-2 text-sm" placeholder="Název">
-                <select id="ecRoaster" class="w-full border-gray-300 border rounded-lg p-2 bg-white text-sm"></select>
+                <input type="text" id="ecName" class="kd-input" placeholder="Název">
+                <select id="ecRoaster" class="kd-input"></select>
 
-                <div class="grid grid-cols-2 gap-2">
+                <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="text-[11px] text-slate-500 block">Balení (g)</label>
-                        <input type="number" id="ecWeight" min="0" class="w-full border rounded p-2 text-sm">
+                        <label for="ecWeight" class="text-xs font-semibold kd-muted block mb-1">Balení (g)</label>
+                        <input type="number" id="ecWeight" min="0" class="kd-input kd-num">
                     </div>
                     <div>
-                        <label class="text-[11px] text-slate-500 block">Zbývá (g)</label>
-                        <input type="number" step="0.1" id="ecRemaining" min="0" class="w-full border rounded p-2 text-sm">
+                        <label for="ecRemaining" class="text-xs font-semibold kd-muted block mb-1">Zbývá (g)</label>
+                        <input type="number" step="0.1" id="ecRemaining" min="0" class="kd-input kd-num">
                     </div>
                     <div>
-                        <label class="text-[11px] text-slate-500 block">Datum pražení</label>
-                        <input type="date" id="ecRoastDate" class="w-full border rounded p-2 text-xs">
+                        <label for="ecRoastDate" class="text-xs font-semibold kd-muted block mb-1">Pražení</label>
+                        <input type="date" id="ecRoastDate" class="kd-input kd-num">
                     </div>
                     <div>
-                        <label class="text-[11px] text-slate-500 block">Cena (Kč)</label>
-                        <input type="number" id="ecPrice" min="0" class="w-full border rounded p-2 text-sm">
+                        <label for="ecPrice" class="text-xs font-semibold kd-muted block mb-1">Cena (Kč)</label>
+                        <input type="number" id="ecPrice" min="0" class="kd-input kd-num">
                     </div>
                 </div>
 
-                <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer">
-                    <input type="checkbox" id="ecFinished" class="accent-amber-600">
+                <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                    <input type="checkbox" id="ecFinished">
                     <span>Označit jako dopitou</span>
                 </label>
 
-                <div class="bg-slate-50 p-2.5 rounded-lg border text-xs space-y-2">
+                <div class="kd-soft p-3 rounded-xl text-xs space-y-2">
                     <div>
-                        <div class="flex justify-between mb-0.5"><span>Hořkost</span><span id="valEcBitter" class="font-bold">5</span></div>
-                        <input type="range" id="ecBitter" min="1" max="10" class="accent-slate-700">
+                        <div class="flex justify-between mb-0.5"><span>Hořkost</span><span id="valEcBitter" class="font-bold kd-num">5</span></div>
+                        <input type="range" id="ecBitter" min="1" max="10">
                     </div>
                     <div>
-                        <div class="flex justify-between mb-0.5"><span>Acidita</span><span id="valEcAcid" class="font-bold">5</span></div>
-                        <input type="range" id="ecAcid" min="1" max="10" class="accent-amber-500">
+                        <div class="flex justify-between mb-0.5"><span>Acidita</span><span id="valEcAcid" class="font-bold kd-num">5</span></div>
+                        <input type="range" id="ecAcid" min="1" max="10">
                     </div>
                     <div>
-                        <div class="flex justify-between mb-0.5"><span>Sladkost</span><span id="valEcSweet" class="font-bold">5</span></div>
-                        <input type="range" id="ecSweet" min="1" max="10" class="accent-pink-500">
+                        <div class="flex justify-between mb-0.5"><span>Sladkost</span><span id="valEcSweet" class="font-bold kd-num">5</span></div>
+                        <input type="range" id="ecSweet" min="1" max="10" class="kd-range-botanical">
                     </div>
                     <div>
-                        <div class="flex justify-between mb-0.5"><span>Tělo</span><span id="valEcBody" class="font-bold">5</span></div>
-                        <input type="range" id="ecBody" min="1" max="10" class="accent-amber-800">
+                        <div class="flex justify-between mb-0.5"><span>Tělo</span><span id="valEcBody" class="font-bold kd-num">5</span></div>
+                        <input type="range" id="ecBody" min="1" max="10">
                     </div>
                 </div>
                 <div>
-                    <label class="text-xs text-slate-500 block">Typické tóny / Poznámky</label>
-                    <textarea id="ecNotes" rows="2" class="w-full border rounded p-2 text-sm"></textarea>
+                    <label for="ecNotes" class="text-xs font-semibold kd-muted block mb-1">Typické tóny / Poznámky</label>
+                    <textarea id="ecNotes" rows="2" class="kd-input"></textarea>
                 </div>
 
-                <div class="flex space-x-3 mt-4">
-                    <button type="button" onclick="document.getElementById('editCoffeeModal').classList.replace('modal-visible', 'modal-hidden')" class="w-1/3 bg-slate-200 py-2 rounded-lg text-sm font-semibold">Zrušit</button>
-                    <button type="button" onclick="KD.saveEditCoffee?.()" class="w-2/3 bg-slate-800 text-white font-bold py-2 rounded-lg text-sm">Uložit změny</button>
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" onclick="document.getElementById('editCoffeeModal').classList.replace('modal-visible', 'modal-hidden')" class="kd-btn kd-btn-soft w-1/3 py-2.5 rounded-xl text-sm font-semibold">Zrušit</button>
+                    <button type="button" onclick="KD.saveEditCoffee?.()" class="kd-btn kd-btn-primary w-2/3 py-2.5 rounded-xl text-sm font-bold">Uložit změny</button>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- EDIT BREW MODAL -->
-    <div id="editBrewModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 modal-hidden modal-transition px-4">
-        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
-            <h2 class="text-xl font-bold text-slate-800 mb-4 border-b pb-2">Úprava extrakce</h2>
+    <div id="editBrewModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 modal-hidden modal-transition px-4">
+        <div class="kd-modal-panel w-full max-w-sm rounded-3xl p-6 max-h-[90vh] overflow-y-auto space-y-4">
+            <h2 class="kd-serif text-xl font-bold pb-2 border-b kd-divider">Úprava extrakce</h2>
             <input type="hidden" id="ebId">
             <div class="space-y-3">
-                <div class="grid grid-cols-2 gap-2">
-                    <div><label class="text-xs text-slate-500 block">Dávka IN (g)</label><input type="number" step="0.1" id="ebDoseIn" class="w-full border rounded p-2 text-sm"></div>
-                    <div><label class="text-xs text-slate-500 block">Poměr (1:X)</label><input type="number" step="0.1" id="ebRatio" class="w-full border rounded p-2 text-sm"></div>
-                    <div><label class="text-xs text-slate-500 block">Výstup OUT (g)</label><input type="number" step="0.1" id="ebActualOut" class="w-full border rounded p-2 text-sm"></div>
-                    <div><label class="text-xs text-slate-500 block">Čas (00:00.0)</label><input type="text" id="ebTime" class="w-full border rounded p-2 text-sm font-mono"></div>
-                    <div><label class="text-xs text-slate-500 block">Mletí</label><input type="text" id="ebGrind" class="w-full border rounded p-2 text-sm"></div>
-                    <div><label class="text-xs text-slate-500 block">Teplota (°C)</label><input type="number" id="ebTemp" class="w-full border rounded p-2 text-sm"></div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div><label for="ebDoseIn" class="text-xs font-semibold kd-muted block mb-1">Dávka IN (g)</label><input type="number" step="0.1" id="ebDoseIn" class="kd-input kd-num"></div>
+                    <div><label for="ebRatio" class="text-xs font-semibold kd-muted block mb-1">Poměr (1:X)</label><input type="number" step="0.1" id="ebRatio" class="kd-input kd-num"></div>
+                    <div><label for="ebActualOut" class="text-xs font-semibold kd-muted block mb-1">Výstup OUT (g)</label><input type="number" step="0.1" id="ebActualOut" class="kd-input kd-num"></div>
+                    <div><label for="ebTime" class="text-xs font-semibold kd-muted block mb-1">Čas (00:00.0)</label><input type="text" id="ebTime" class="kd-input kd-num"></div>
+                    <div><label for="ebGrind" class="text-xs font-semibold kd-muted block mb-1">Mletí</label><input type="text" id="ebGrind" class="kd-input"></div>
+                    <div><label for="ebTemp" class="text-xs font-semibold kd-muted block mb-1">Teplota (°C)</label><input type="number" id="ebTemp" class="kd-input kd-num"></div>
                 </div>
-                <div class="bg-slate-50 p-3 rounded-lg border text-sm space-y-2 mt-2">
-                    <div class="flex flex-col"><div class="flex justify-between text-xs text-slate-500"><span>Hořkost</span><span id="valEbBitter" class="font-bold">5</span></div><input type="range" id="ebBitter" min="1" max="10" class="accent-slate-700"></div>
-                    <div class="flex flex-col"><div class="flex justify-between text-xs text-slate-500"><span>Acidita</span><span id="valEbAcid" class="font-bold">5</span></div><input type="range" id="ebAcid" min="1" max="10" class="accent-amber-500"></div>
-                    <div class="flex flex-col"><div class="flex justify-between text-xs text-slate-500"><span>Sladkost</span><span id="valEbSweet" class="font-bold">5</span></div><input type="range" id="ebSweet" min="1" max="10" class="accent-pink-500"></div>
-                    <div class="flex flex-col"><div class="flex justify-between text-xs text-slate-500"><span>Tělo</span><span id="valEbBody" class="font-bold">5</span></div><input type="range" id="ebBody" min="1" max="10" class="accent-amber-800"></div>
-                </div>
-                <div>
-                    <div class="flex justify-between text-xs text-slate-500"><span>Celková spokojenost</span><span id="valEbSatisfaction" class="font-bold">50%</span></div>
-                    <input type="range" id="ebSatisfaction" min="0" max="100" class="accent-blue-500">
+                <div class="kd-soft p-3 rounded-xl text-xs space-y-2">
+                    <div><div class="flex justify-between mb-0.5"><span>Hořkost</span><span id="valEbBitter" class="font-bold kd-num">5</span></div><input type="range" id="ebBitter" min="1" max="10"></div>
+                    <div><div class="flex justify-between mb-0.5"><span>Acidita</span><span id="valEbAcid" class="font-bold kd-num">5</span></div><input type="range" id="ebAcid" min="1" max="10"></div>
+                    <div><div class="flex justify-between mb-0.5"><span>Sladkost</span><span id="valEbSweet" class="font-bold kd-num">5</span></div><input type="range" id="ebSweet" min="1" max="10" class="kd-range-botanical"></div>
+                    <div><div class="flex justify-between mb-0.5"><span>Tělo</span><span id="valEbBody" class="font-bold kd-num">5</span></div><input type="range" id="ebBody" min="1" max="10"></div>
                 </div>
                 <div>
-                    <label class="text-xs text-slate-500 block">Sdílení</label>
-                    <select id="ebVisibility" class="w-full border rounded p-2 text-sm bg-white">
-                        <option value="private">🔒 Soukromé</option>
-                        <option value="friends">👥 Sledovaní</option>
-                        <option value="public">🌍 Veřejné</option>
+                    <div class="flex justify-between text-xs font-semibold mb-1"><span>Celková spokojenost</span><span id="valEbSatisfaction" class="font-bold kd-num">50%</span></div>
+                    <input type="range" id="ebSatisfaction" min="0" max="100" class="kd-range-botanical">
+                </div>
+                <div>
+                    <label for="ebVisibility" class="text-xs font-semibold kd-muted block mb-1">Sdílení</label>
+                    <select id="ebVisibility" class="kd-input">
+                        <option value="private">Soukromé</option>
+                        <option value="friends">Sledovaní</option>
+                        <option value="public">Veřejné</option>
                     </select>
                 </div>
-                <div><label class="text-xs text-slate-500 block">Poznámky</label><textarea id="ebNotes" rows="2" class="w-full border rounded p-2 text-sm"></textarea></div>
-                <div class="flex space-x-3 mt-4">
-                    <button type="button" onclick="document.getElementById('editBrewModal').classList.replace('modal-visible', 'modal-hidden')" class="w-1/3 bg-slate-200 py-2 rounded-lg text-sm font-semibold">Zrušit</button>
-                    <button type="button" onclick="KD.saveEditBrew?.()" class="w-2/3 bg-amber-600 text-white font-bold py-2 rounded-lg text-sm">Uložit úpravy</button>
+                <div><label for="ebNotes" class="text-xs font-semibold kd-muted block mb-1">Poznámky</label><textarea id="ebNotes" rows="2" class="kd-input"></textarea></div>
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" onclick="document.getElementById('editBrewModal').classList.replace('modal-visible', 'modal-hidden')" class="kd-btn kd-btn-soft w-1/3 py-2.5 rounded-xl text-sm font-semibold">Zrušit</button>
+                    <button type="button" onclick="KD.saveEditBrew?.()" class="kd-btn kd-btn-primary w-2/3 py-2.5 rounded-xl text-sm font-bold">Uložit úpravy</button>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- EDIT CONSUMED MODAL -->
-    <div id="editConsumedModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 modal-hidden modal-transition px-4">
-        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
-            <h2 class="text-xl font-bold text-slate-800 mb-4 border-b pb-2">Úprava kávy venku</h2>
+    <div id="editConsumedModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 modal-hidden modal-transition px-4">
+        <div class="kd-modal-panel w-full max-w-sm rounded-3xl p-6 max-h-[90vh] overflow-y-auto space-y-4">
+            <h2 class="kd-serif text-xl font-bold pb-2 border-b kd-divider">Úprava kávy venku</h2>
             <input type="hidden" id="econsId">
             <div class="space-y-3">
                 <div>
-                    <label class="text-xs text-slate-500 block">Druh kávy</label>
-                    <input type="text" id="econsType" class="w-full border rounded p-2 text-sm" placeholder="Espresso, Flat White...">
+                    <label for="econsType" class="text-xs font-semibold kd-muted block mb-1">Druh kávy</label>
+                    <input type="text" id="econsType" class="kd-input" placeholder="Espresso, Flat White…">
                 </div>
                 <div>
-                    <label class="text-xs text-slate-500 block">Místo</label>
-                    <input type="text" id="econsLocation" class="w-full border rounded p-2 text-sm" placeholder="Kavárna, město...">
+                    <label for="econsLocation" class="text-xs font-semibold kd-muted block mb-1">Místo</label>
+                    <input type="text" id="econsLocation" class="kd-input" placeholder="Kavárna, město…">
                 </div>
                 <div>
-                    <label class="text-xs text-slate-500 block">Cena (Kč)</label>
-                    <input type="number" id="econsPrice" min="0" class="w-full border rounded p-2 text-sm" placeholder="volitelné">
+                    <label for="econsPrice" class="text-xs font-semibold kd-muted block mb-1">Cena (Kč)</label>
+                    <input type="number" id="econsPrice" min="0" class="kd-input kd-num" placeholder="volitelné">
                 </div>
-                <div class="bg-slate-50 p-3 rounded-lg border text-sm space-y-2 mt-2">
-                    <div class="flex flex-col"><div class="flex justify-between text-xs text-slate-500"><span>Hořkost</span><span id="valEconsBitter" class="font-bold">5</span></div><input type="range" id="econsBitter" min="1" max="10" class="accent-slate-700"></div>
-                    <div class="flex flex-col"><div class="flex justify-between text-xs text-slate-500"><span>Acidita</span><span id="valEconsAcid" class="font-bold">5</span></div><input type="range" id="econsAcid" min="1" max="10" class="accent-amber-500"></div>
-                    <div class="flex flex-col"><div class="flex justify-between text-xs text-slate-500"><span>Sladkost</span><span id="valEconsSweet" class="font-bold">5</span></div><input type="range" id="econsSweet" min="1" max="10" class="accent-pink-500"></div>
-                    <div class="flex flex-col"><div class="flex justify-between text-xs text-slate-500"><span>Tělo</span><span id="valEconsBody" class="font-bold">5</span></div><input type="range" id="econsBody" min="1" max="10" class="accent-amber-800"></div>
-                </div>
-                <div>
-                    <div class="flex justify-between text-xs text-slate-500"><span>Celková spokojenost</span><span id="valEconsSatisfaction" class="font-bold">50%</span></div>
-                    <input type="range" id="econsSatisfaction" min="0" max="100" class="accent-blue-500">
+                <div class="kd-soft p-3 rounded-xl text-xs space-y-2">
+                    <div><div class="flex justify-between mb-0.5"><span>Hořkost</span><span id="valEconsBitter" class="font-bold kd-num">5</span></div><input type="range" id="econsBitter" min="1" max="10"></div>
+                    <div><div class="flex justify-between mb-0.5"><span>Acidita</span><span id="valEconsAcid" class="font-bold kd-num">5</span></div><input type="range" id="econsAcid" min="1" max="10"></div>
+                    <div><div class="flex justify-between mb-0.5"><span>Sladkost</span><span id="valEconsSweet" class="font-bold kd-num">5</span></div><input type="range" id="econsSweet" min="1" max="10" class="kd-range-botanical"></div>
+                    <div><div class="flex justify-between mb-0.5"><span>Tělo</span><span id="valEconsBody" class="font-bold kd-num">5</span></div><input type="range" id="econsBody" min="1" max="10"></div>
                 </div>
                 <div>
-                    <label class="text-xs text-slate-500 block">Sdílení</label>
-                    <select id="econsVisibility" class="w-full border rounded p-2 text-sm bg-white">
-                        <option value="private">🔒 Soukromé</option>
-                        <option value="friends">👥 Sledovaní</option>
-                        <option value="public">🌍 Veřejné</option>
+                    <div class="flex justify-between text-xs font-semibold mb-1"><span>Celková spokojenost</span><span id="valEconsSatisfaction" class="font-bold kd-num">50%</span></div>
+                    <input type="range" id="econsSatisfaction" min="0" max="100" class="kd-range-botanical">
+                </div>
+                <div>
+                    <label for="econsVisibility" class="text-xs font-semibold kd-muted block mb-1">Sdílení</label>
+                    <select id="econsVisibility" class="kd-input">
+                        <option value="private">Soukromé</option>
+                        <option value="friends">Sledovaní</option>
+                        <option value="public">Veřejné</option>
                     </select>
                 </div>
-                <div><label class="text-xs text-slate-500 block">Poznámky</label><textarea id="econsNotes" rows="2" class="w-full border rounded p-2 text-sm"></textarea></div>
-                <div class="flex space-x-3 mt-4">
-                    <button type="button" onclick="document.getElementById('editConsumedModal').classList.replace('modal-visible', 'modal-hidden')" class="w-1/3 bg-slate-200 py-2 rounded-lg text-sm font-semibold">Zrušit</button>
-                    <button type="button" onclick="KD.saveEditConsumed?.()" class="w-2/3 bg-blue-600 text-white font-bold py-2 rounded-lg text-sm">Uložit úpravy</button>
+                <div><label for="econsNotes" class="text-xs font-semibold kd-muted block mb-1">Poznámky</label><textarea id="econsNotes" rows="2" class="kd-input"></textarea></div>
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" onclick="document.getElementById('editConsumedModal').classList.replace('modal-visible', 'modal-hidden')" class="kd-btn kd-btn-soft w-1/3 py-2.5 rounded-xl text-sm font-semibold">Zrušit</button>
+                    <button type="button" onclick="KD.saveEditConsumed?.()" class="kd-btn kd-btn-primary w-2/3 py-2.5 rounded-xl text-sm font-bold">Uložit úpravy</button>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- COMMUNITY DETAIL MODAL -->
-    <div id="communityDetailModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 modal-hidden modal-transition px-4">
-        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
-            <div class="flex justify-between items-center mb-4 border-b pb-2">
-                <h2 class="text-lg font-bold text-slate-800">Detail příspěvku</h2>
-                <button type="button" onclick="KD.closeCommunityDetail?.()" class="text-slate-400 hover:text-slate-600 font-bold text-2xl leading-none">&times;</button>
+    <div id="communityDetailModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 modal-hidden modal-transition px-4">
+        <div class="kd-modal-panel w-full max-w-md rounded-3xl p-6 max-h-[90vh] overflow-y-auto space-y-4">
+            <div class="flex justify-between items-center pb-2 border-b kd-divider">
+                <h2 class="kd-serif text-lg font-bold">Detail příspěvku</h2>
+                <button type="button" onclick="KD.closeCommunityDetail?.()" class="kd-btn kd-btn-soft w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold" aria-label="Zavřít">&times;</button>
             </div>
             <div id="commDetailContent" class="space-y-3"></div>
-            <div class="mt-5 pt-4 border-t border-slate-200">
-                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">Komentáře</h3>
-                <div id="commCommentsList" class="space-y-2 mb-3 max-h-48 overflow-y-auto"></div>
+            <div class="pt-4 border-t kd-divider space-y-2.5">
+                <h3 class="text-xs font-bold kd-muted">Komentáře</h3>
+                <div id="commCommentsList" class="space-y-2 max-h-48 overflow-y-auto"></div>
                 <div class="flex gap-2">
-                    <input type="text" id="commCommentInput" placeholder="Napište komentář..." class="w-full border rounded-lg p-2 text-sm">
-                    <button id="commCommentSubmitBtn" type="button" class="shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2 rounded-lg text-sm">Odeslat</button>
+                    <input type="text" id="commCommentInput" placeholder="Napište komentář…" class="kd-input">
+                    <button id="commCommentSubmitBtn" type="button" class="kd-btn kd-btn-botanical shrink-0 font-bold px-3.5 py-2 rounded-xl text-xs">Odeslat</button>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- SETTINGS MODAL -->
-    <div id="settingsModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 modal-hidden modal-transition px-4">
-        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
-            <div class="flex justify-between items-center mb-4 border-b pb-2">
-                <h2 class="text-xl font-bold text-slate-800">Nastavení profilu</h2>
-                <button type="button" onclick="KD.closeSettingsModal()" class="text-slate-400 hover:text-slate-600 font-bold text-xl">&times;</button>
+    <div id="settingsModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 modal-hidden modal-transition px-4">
+        <div class="kd-modal-panel w-full max-w-sm rounded-3xl p-6 max-h-[90vh] overflow-y-auto space-y-4">
+            <div class="flex justify-between items-center pb-2 border-b kd-divider">
+                <div>
+                    <h2 class="kd-serif text-xl font-bold">Profil a záloha</h2>
+                    <div id="loggedUserName" class="text-xs font-semibold kd-botanical-text mt-0.5"></div>
+                </div>
+                <button type="button" onclick="KD.closeSettingsModal()" class="kd-btn kd-btn-soft w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold" aria-label="Zavřít">&times;</button>
             </div>
 
-            <div class="space-y-4">
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                    <label class="text-xs font-bold text-slate-500 block mb-1">Přezdívka</label>
-                    <div class="flex space-x-2">
-                        <input type="text" id="setNickname" class="w-full border-gray-300 border rounded-lg p-2 text-sm bg-white">
-                        <button type="button" onclick="KD.saveSettingsNickname()" class="bg-amber-600 text-white font-bold px-3 py-2 rounded-lg text-sm">Uložit</button>
-                    </div>
-                </div>
-
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                    <label class="text-xs font-bold text-slate-500 block mb-1">E-mail</label>
-                    <div class="flex space-x-2">
-                        <input type="email" id="setEmail" class="w-full border-gray-300 border rounded-lg p-2 text-sm bg-white">
-                        <button type="button" onclick="KD.saveSettingsEmail()" class="bg-amber-600 text-white font-bold px-3 py-2 rounded-lg text-sm">Změnit</button>
-                    </div>
-                </div>
-
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
-                    <label class="text-xs font-bold text-slate-500 block mb-1">Nové heslo</label>
-                    <div class="flex space-x-2">
-                        <input type="password" id="setPassword" placeholder="••••••••" class="w-full border-gray-300 border rounded-lg p-2 text-sm bg-white">
-                        <button type="button" onclick="KD.saveSettingsPassword()" class="bg-rose-600 text-white font-bold px-3 py-2 rounded-lg text-sm">Změnit</button>
-                    </div>
-                </div>
-
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 space-y-2">
-                    <label class="text-xs font-bold text-slate-500 block">Záloha a export dat</label>
+            <div class="space-y-3">
+                <div class="kd-soft p-3.5 rounded-xl space-y-1.5">
+                    <label for="setNickname" class="text-xs font-semibold kd-muted block">Přezdívka</label>
                     <div class="flex gap-2">
-                        <button id="exportJsonBtn" type="button" class="w-1/2 bg-slate-700 hover:bg-slate-800 text-white font-bold py-2 px-3 rounded-lg text-xs">📦 Export JSON</button>
-                        <button id="exportCsvBtn" type="button" class="w-1/2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2 px-3 rounded-lg text-xs">📊 Export CSV</button>
+                        <input type="text" id="setNickname" class="kd-input">
+                        <button type="button" onclick="KD.saveSettingsNickname()" class="kd-btn kd-btn-primary shrink-0 font-bold px-3.5 py-2 rounded-xl text-xs">Uložit</button>
+                    </div>
+                </div>
+
+                <div class="kd-soft p-3.5 rounded-xl space-y-1.5">
+                    <label for="setEmail" class="text-xs font-semibold kd-muted block">E-mail</label>
+                    <div class="flex gap-2">
+                        <input type="email" id="setEmail" class="kd-input">
+                        <button type="button" onclick="KD.saveSettingsEmail()" class="kd-btn kd-btn-primary shrink-0 font-bold px-3.5 py-2 rounded-xl text-xs">Změnit</button>
+                    </div>
+                </div>
+
+                <div class="kd-soft p-3.5 rounded-xl space-y-1.5">
+                    <label for="setPassword" class="text-xs font-semibold kd-muted block">Nové heslo</label>
+                    <div class="flex gap-2">
+                        <input type="password" id="setPassword" placeholder="••••••••" class="kd-input">
+                        <button type="button" onclick="KD.saveSettingsPassword()" class="kd-btn kd-btn-danger-soft shrink-0 font-bold px-3.5 py-2 rounded-xl text-xs">Změnit</button>
+                    </div>
+                </div>
+
+                <div class="kd-soft p-3.5 rounded-xl space-y-2.5">
+                    <div class="text-xs font-semibold kd-muted">Záloha a export dat</div>
+                    <div class="flex gap-2">
+                        <button id="exportJsonBtn" type="button" class="kd-btn kd-btn-soft w-1/2 font-semibold py-2 px-3 rounded-xl text-xs">Export JSON</button>
+                        <button id="exportCsvBtn" type="button" class="kd-btn kd-btn-botanical w-1/2 font-semibold py-2 px-3 rounded-xl text-xs">Export CSV</button>
                     </div>
                     <div>
-                        <label for="importJsonInput" class="block w-full text-center bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2 px-3 rounded-lg text-xs cursor-pointer transition">📥 Importovat JSON zálohu</label>
+                        <label for="importJsonInput" class="kd-btn kd-btn-soft block w-full text-center font-semibold py-2 px-3 rounded-xl text-xs cursor-pointer">Importovat JSON zálohu</label>
                         <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden">
                     </div>
                 </div>
 
-                <div class="pt-2 border-t border-slate-200">
-                    <button id="deleteAccountBtn" type="button" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold py-2.5 rounded-lg text-xs transition">🗑️ Trvale smazat účet a data</button>
+                <div class="pt-2 border-t kd-divider space-y-2">
+                    <button id="logoutBtn" type="button" class="kd-btn kd-btn-soft w-full font-bold py-2.5 rounded-xl text-xs">Odhlásit se</button>
+                    <button id="deleteAccountBtn" type="button" class="kd-btn kd-btn-danger-soft w-full font-bold py-2.5 rounded-xl text-xs">Trvale smazat účet a data</button>
                 </div>
             </div>
         </div>

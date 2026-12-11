@@ -254,14 +254,31 @@
         } catch {}
     }
 
+    function updatePrepSummary() {
+        const dose = parseFloat(el('doseIn')?.value) || 0;
+        const temp = parseFloat(el('prepTemp')?.value);
+        const targetSec = parseInt(el('targetTime')?.value || '0', 10) || 0;
+        const doseSum = el('prepDoseSummary');
+        const tempSum = el('prepTempSummary');
+        const timeSum = el('prepTargetTimeSummary');
+        const ringLabel = el('timerTargetLabel');
+        if (doseSum) doseSum.innerText = `${dose} g`;
+        if (tempSum) tempSum.innerText = !isNaN(temp) ? `${temp} °C` : '93 °C';
+        const formatted = targetSec > 0 ? formatSec(targetSec) : 'Volný';
+        if (timeSum) timeSum.innerText = formatted;
+        if (ringLabel) ringLabel.innerText = targetSec > 0 ? `Cíl ${formatted}` : 'Stopky bez limitu';
+    }
+
     function updateTargetWeight() {
         const doseInEl = el('doseIn');
         const ratioEl = el('ratio');
         const displayEl = el('targetWeightDisplay');
-        if (!doseInEl || !ratioEl || !displayEl) return;
-        const dose = parseFloat(doseInEl.value) || 0;
-        const ratioVal = parseFloat(ratioEl.value) || 0;
-        displayEl.innerText = `${(dose * ratioVal).toFixed(1)} g`;
+        if (doseInEl && ratioEl && displayEl) {
+            const dose = parseFloat(doseInEl.value) || 0;
+            const ratioVal = parseFloat(ratioEl.value) || 0;
+            displayEl.innerText = `${(dose * ratioVal).toFixed(1)} g`;
+        }
+        updatePrepSummary();
     }
 
     function renderPourOverGuide() {
@@ -288,29 +305,30 @@
                 ? Math.round(totalWater * step.waterPct)
                 : null;
             const pctLabel = typeof step.waterPct === 'number'
-                ? `${Math.round(step.waterPct * 100)}%`
-                : '';
-            const waterBadge = targetGrams !== null
-                ? `<span class="text-xs font-bold text-amber-700 dark:text-amber-300 whitespace-nowrap">${targetGrams} g${pctLabel ? ` (${pctLabel})` : ''}</span>`
+                ? `${Math.round(step.waterPct * 100)} %`
                 : '';
 
             const isActive = (running || elapsedMs > 0) && curSec >= step.startSec && curSec < step.endSec;
             const isDone = (running || elapsedMs > 0) && curSec >= step.endSec;
-            const rowClasses = isActive
-                ? 'pourover-step pourover-step-active border-amber-500 bg-amber-50 ring-2 ring-amber-400/60 shadow-sm'
+            const stateClass = isActive
+                ? 'pourover-step-active'
                 : isDone
-                    ? 'pourover-step border-emerald-200 bg-emerald-50 opacity-75'
-                    : 'pourover-step border-slate-200 bg-slate-50';
+                    ? 'pourover-step-done opacity-80'
+                    : 'pourover-step-idle';
+
+            const waterBadge = targetGrams !== null
+                ? `<span class="text-xs font-bold kd-num whitespace-nowrap ${isActive ? 'kd-accent-text' : (isDone ? 'kd-botanical-text' : 'kd-text')}">${targetGrams} g${pctLabel ? ` (${pctLabel})` : ''}</span>`
+                : '';
 
             return `
-            <div data-step-index="${idx}" data-active="${isActive ? 'true' : 'false'}" class="p-2.5 rounded-lg border flex items-center justify-between gap-2 ${rowClasses}">
+            <div data-step-index="${idx}" data-active="${isActive ? 'true' : 'false'}" class="pourover-step ${stateClass} px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <span class="text-[11px] font-mono font-bold text-slate-500">${formatSec(step.startSec)}–${formatSec(step.endSec)}</span>
-                        <span data-step-badge class="${isActive ? '' : 'hidden '}text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-600 text-white">Právě teď</span>
-                        <span data-step-done class="${isDone ? '' : 'hidden '}text-[11px] font-bold text-emerald-600">✓</span>
+                        <span class="text-xs font-bold kd-num kd-muted">${formatSec(step.startSec)}–${formatSec(step.endSec)}</span>
+                        <span data-step-badge class="${isActive ? '' : 'hidden '}kd-pill kd-pill-accent">Právě teď</span>
+                        <span data-step-done class="${isDone ? '' : 'hidden '}text-xs font-bold kd-botanical-text">Hotovo</span>
                     </div>
-                    <div class="text-xs font-semibold text-slate-700 mt-0.5">${esc(step.label)}</div>
+                    <div class="text-xs font-semibold mt-0.5">${esc(step.label)}</div>
                 </div>
                 ${waterBadge}
             </div>`;
@@ -339,17 +357,13 @@
                 const isDone = (running || elapsedMs > 0) && step && curSec >= step.endSec;
 
                 row.setAttribute('data-active', isActive ? 'true' : 'false');
-                row.classList.remove(
-                    'pourover-step-active', 'border-amber-500', 'bg-amber-50', 'ring-2', 'ring-amber-400/60', 'shadow-sm',
-                    'border-emerald-200', 'bg-emerald-50', 'opacity-75',
-                    'border-slate-200', 'bg-slate-50'
-                );
+                row.classList.remove('pourover-step-active', 'pourover-step-done', 'pourover-step-idle', 'opacity-80');
                 if (isActive) {
-                    row.classList.add('pourover-step-active', 'border-amber-500', 'bg-amber-50', 'ring-2', 'ring-amber-400/60', 'shadow-sm');
+                    row.classList.add('pourover-step-active');
                 } else if (isDone) {
-                    row.classList.add('border-emerald-200', 'bg-emerald-50', 'opacity-75');
+                    row.classList.add('pourover-step-done', 'opacity-80');
                 } else {
-                    row.classList.add('border-slate-200', 'bg-slate-50');
+                    row.classList.add('pourover-step-idle');
                 }
 
                 const badge = row.querySelector('[data-step-badge]');
@@ -386,11 +400,11 @@
             if (!deleteWrap) {
                 deleteWrap = document.createElement('div');
                 deleteWrap.setAttribute('data-custom-method-actions', 'true');
-                deleteWrap.className = 'mt-2 pt-2 border-t border-blue-200/70 flex justify-end';
+                deleteWrap.className = 'mt-2 pt-2 border-t kd-divider flex justify-end';
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'text-xs font-bold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded transition';
-                btn.innerText = '🗑️ Smazat vlastní metodu';
+                btn.className = 'kd-btn kd-btn-danger-soft text-xs font-semibold px-2.5 py-1 rounded-lg';
+                btn.innerText = 'Smazat vlastní metodu';
                 btn.addEventListener('click', () => {
                     const currentName = el('brewMethod')?.value;
                     if (currentName) deleteCustomMethod(currentName);
@@ -559,12 +573,20 @@
 
     function updateTimerDisplay(ms) {
         const display = el('display');
-        if (!display) return;
-        const totalMs = Math.max(0, ms);
-        const m = Math.floor((totalMs % (1000 * 60 * 60)) / (1000 * 60));
-        const s = Math.floor((totalMs % (1000 * 60)) / 1000);
-        const tenths = Math.floor((totalMs % 1000) / 100);
-        display.innerText = `${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}.${tenths}`;
+        if (display) {
+            const totalMs = Math.max(0, ms);
+            const m = Math.floor((totalMs % (1000 * 60 * 60)) / (1000 * 60));
+            const s = Math.floor((totalMs % (1000 * 60)) / 1000);
+            const tenths = Math.floor((totalMs % 1000) / 100);
+            display.innerText = `${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}.${tenths}`;
+        }
+        const ring = el('timerProgressRing');
+        if (ring) {
+            const targetSec = parseInt(el('targetTime')?.value || '0', 10) || 0;
+            const circumference = 490.09;
+            const progress = targetSec > 0 ? Math.min(1, Math.max(0, (ms / 1000) / targetSec)) : 0;
+            ring.setAttribute('stroke-dashoffset', String(circumference * (1 - progress)));
+        }
     }
 
     function updateTime() {
@@ -611,13 +633,28 @@
 
     function updateSatisfactionVisuals(val) {
         const slider = el('sliderSatisfaction');
-        const emoji = el('satEmoji');
+        const badge = el('satEmoji');
         const num = Number(val);
         if (slider) {
-            slider.style.accentColor = `hsl(${(num / 100) * 120}, 80%, 45%)`;
+            slider.style.accentColor = num >= 70 ? 'var(--kd-botanical)' : (num <= 30 ? 'var(--kd-danger)' : 'var(--kd-accent)');
         }
-        if (emoji) {
-            emoji.innerText = num < 20 ? '🤢' : num < 40 ? '🙁' : num < 60 ? '😐' : num < 80 ? '🙂' : '😍';
+        if (badge) {
+            if (num >= 80) {
+                badge.innerText = 'Výborné';
+                badge.className = 'kd-pill kd-pill-botanical';
+            } else if (num >= 60) {
+                badge.innerText = 'Dobré';
+                badge.className = 'kd-pill kd-pill-botanical';
+            } else if (num >= 40) {
+                badge.innerText = 'V normě';
+                badge.className = 'kd-pill kd-pill-muted';
+            } else if (num >= 20) {
+                badge.innerText = 'Slabší';
+                badge.className = 'kd-pill kd-pill-accent';
+            } else {
+                badge.innerText = 'Nezdařené';
+                badge.className = 'kd-pill kd-pill-danger';
+            }
         }
     }
 
@@ -640,43 +677,44 @@
         const underTime = targetSec > 0 && curSec > 0 && curSec < targetSec - tolerance;
 
         const tips = [];
-        let toneClass = 'bg-amber-50 border-amber-200 text-amber-900';
-        let title = '💡 Barista tip';
+        let toneClass = 'kd-advice-neutral';
+        let title = 'Barista tip';
 
         if (bitter >= 7 && (overTime || acid <= 4)) {
             const tempHint = !isNaN(temp) && temp >= 93 ? ` a snížit teplotu vody na ${Math.round(temp - 2)} °C` : '';
             tips.push(`Přeextrakce (${overTime ? 'delší čas než cíl a ' : ''}vyšší hořkost): příště zvolte hrubší mletí${tempHint}.`);
             if (body <= 4) {
-                tips.push('Nižší tělo s hořkostí může značit kanálkování – pohlídejte rovnoměrné zalití nebo distribuci.');
+                tips.push('Nižší tělo s hořkostí může značit kanálkování. Pohlídejte rovnoměrné zalití nebo distribuci.');
             }
-            toneClass = 'bg-rose-50 border-rose-200 text-rose-800';
-            title = '⚠️ Pozor na přeextrakci';
+            toneClass = 'kd-advice-warn';
+            title = 'Pozor na přeextrakci';
         } else if (bitter >= 7) {
-            tips.push('Vyšší hořkost naznačuje silnější extrakci – zkuste o stupeň hrubší mletí nebo o něco kratší kontakt s vodou.');
-            toneClass = 'bg-rose-50 border-rose-200 text-rose-800';
+            tips.push('Vyšší hořkost naznačuje silnější extrakci. Zkuste o stupeň hrubší mletí nebo kratší kontakt s vodou.');
+            toneClass = 'kd-advice-warn';
+            title = 'Silnější extrakce';
         } else if (acid >= 7 && sweet <= 4 && (underTime || body <= 4)) {
             const tempHint = !isNaN(temp) && temp <= 92 ? ` nebo zvýšit teplotu vody na ${Math.round(temp + 2)} °C` : '';
             tips.push(`Podextrakce (${underTime ? 'rychlý průtok, ' : ''}výrazná acidita a nízká sladkost): zkuste jemnější mletí, delší extrakci${tempHint}.`);
-            toneClass = 'bg-blue-50 border-blue-200 text-blue-800';
-            title = '💧 Možná podextrakce';
+            toneClass = 'kd-advice-neutral';
+            title = 'Možná podextrakce';
         } else if (acid >= 7 && sweet <= 5) {
-            tips.push('Káva působí kyseleji a méně sladce – pomůže jemnější mletí nebo mírně vyšší teplota vody.');
-            toneClass = 'bg-blue-50 border-blue-200 text-blue-800';
+            tips.push('Káva působí kyseleji a méně sladce. Pomůže jemnější mletí nebo mírně vyšší teplota vody.');
+            toneClass = 'kd-advice-neutral';
         } else if (body <= 3 && sweet <= 5 && bitter <= 4) {
-            tips.push('Chuť je lehčí až vodová – zkuste zvýšit dávku kávy (užší poměr 1:X) nebo namlít jemněji.');
+            tips.push('Chuť je lehčí až vodová. Zkuste zvýšit dávku kávy nebo namlít jemněji.');
         } else if (body >= 8 && bitter >= 6 && sweet <= 5) {
-            tips.push('Velmi hutné tělo s hořkým dozvukem – u filtru zkuste hrubší mletí a mírně širší poměr vody.');
+            tips.push('Velmi hutné tělo s hořkým dozvukem. U filtru zkuste hrubší mletí a mírně širší poměr vody.');
         } else if (overTime) {
-            tips.push(`Extrakce trvala déle (${Math.round(curSec)} s vs cíl ${targetSec} s) – pokud chutná skvěle, uložte si nový čas; jinak zkuste o klik hrubší mletí.`);
+            tips.push(`Extrakce trvala déle (${Math.round(curSec)} s vs cíl ${targetSec} s). Pokud chutná skvěle, uložte si nový čas; jinak zkuste o klik hrubší mletí.`);
         } else if (underTime) {
-            tips.push(`Extrakce proběhla rychleji (${Math.round(curSec)} s vs cíl ${targetSec} s) – pro plnější sladkost příště zkuste jemnější mletí.`);
+            tips.push(`Extrakce proběhla rychleji (${Math.round(curSec)} s vs cíl ${targetSec} s). Pro plnější sladkost příště zkuste jemnější mletí.`);
         } else if (sat >= 70 && sweet >= 6 && bitter <= 6) {
-            tips.push('Skvěle vyvážený recept! Sladkost a čistota chuti jsou v harmonii – tento recept si určitě uložte.');
-            toneClass = 'bg-emerald-50 border-emerald-200 text-emerald-800';
-            title = '✨ Skvělá extrakce';
+            tips.push('Skvěle vyvážený recept. Sladkost a čistota chuti jsou v harmonii, tento recept si určitě uložte.');
+            toneClass = 'kd-advice-good';
+            title = 'Skvělá extrakce';
         } else {
             tips.push('Vyvážený profil. Pro další doladění zkuste posunout mletí o jeden jemný krok nebo upravit poměr o ±0.5.');
-            toneClass = 'bg-emerald-50 border-emerald-200 text-emerald-800';
+            toneClass = 'kd-advice-good';
         }
 
         if (tips.length < 2) {
@@ -687,7 +725,7 @@
             }
         }
 
-        box.className = `p-3 rounded-xl border text-xs leading-relaxed ${toneClass}`;
+        box.className = `p-3.5 rounded-xl border text-xs leading-relaxed ${toneClass}`;
         box.innerHTML = `<div class="font-bold mb-1">${esc(title)}</div>` +
             tips.slice(0, 2).map(t => `<div>• ${esc(t)}</div>`).join('');
     }
@@ -947,6 +985,19 @@
             updateTargetWeight();
             renderPourOverGuide();
         });
+        el('targetTime')?.addEventListener('input', () => {
+            updatePrepSummary();
+            updateTimerDisplay(elapsedMs);
+        });
+        el('prepTemp')?.addEventListener('input', updatePrepSummary);
+
+        el('togglePrepParamsBtn')?.addEventListener('click', () => {
+            const drawer = el('prepParamsDrawer');
+            const icon = el('togglePrepParamsIcon');
+            if (!drawer) return;
+            const isHidden = drawer.classList.toggle('hidden');
+            if (icon) icon.classList.toggle('rotate-180', !isHidden);
+        });
 
         el('addCustomMethodBtn')?.addEventListener('click', openCustomMethodModal);
 
@@ -1006,7 +1057,23 @@
         syncRatingSliders();
     }
 
+    function startBrewWithCoffee(coffeeId) {
+        KD.refreshCoffeeSelect?.();
+        const select = el('coffeeSelect');
+        if (select && coffeeId !== undefined && coffeeId !== null) {
+            select.value = String(coffeeId);
+        }
+        resetTimer();
+        KD.switchView?.('prep');
+        const coffees = Array.isArray(KD.state?.coffees) ? KD.state.coffees : [];
+        const matched = coffees.find(c => String(c.id) === String(coffeeId));
+        if (matched) {
+            KD.showToast?.(`Připraveno k vaření: ${matched.name}`, 'info');
+        }
+    }
+
     KD.initPrep = initPrep;
+    KD.startBrewWithCoffee = startBrewWithCoffee;
     KD.refreshMethodSelects = refreshMethodSelects;
     KD.triggerMethodUpdate = triggerMethodUpdate;
     KD.repeatRecipe = repeatRecipe;
