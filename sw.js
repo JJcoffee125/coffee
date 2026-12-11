@@ -1,13 +1,13 @@
-const CACHE_NAME = 'kavovy-denik-v4';
+const CACHE_NAME = 'kavovy-denik-v5';
 const STATIC_ASSETS = [
   './index.html',
-  './styles.css',
-  './manifest.json',
-  './js/core.js',
-  './js/prep.js',
-  './js/beans.js',
-  './js/archive.js',
-  './js/community.js',
+  './styles.css?v=14',
+  './manifest.json?v=14',
+  './js/core.js?v=14',
+  './js/prep.js?v=14',
+  './js/beans.js?v=14',
+  './js/archive.js?v=14',
+  './js/community.js?v=14',
   'https://cdn.tailwindcss.com',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
@@ -15,22 +15,26 @@ const STATIC_ASSETS = [
 
 const LOCAL_PRECACHE = [
   './index.html',
-  './styles.css',
-  './manifest.json',
-  './js/core.js',
-  './js/prep.js',
-  './js/beans.js',
-  './js/archive.js',
-  './js/community.js'
+  './styles.css?v=14',
+  './manifest.json?v=14',
+  './js/core.js?v=14',
+  './js/prep.js?v=14',
+  './js/beans.js?v=14',
+  './js/archive.js?v=14',
+  './js/community.js?v=14'
 ];
 
-// Install: cache critical app shell assets
+// Install: cache critical app shell assets with no-cache revalidation
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => {
       return Promise.all(
-        LOCAL_PRECACHE.map(url => cache.add(url).catch(() => {}))
+        LOCAL_PRECACHE.map(url =>
+          fetch(url, { cache: 'no-cache' })
+            .then(resp => (resp && resp.ok ? cache.put(url, resp) : null))
+            .catch(() => {})
+        )
       );
     })
   );
@@ -65,10 +69,10 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Network-first for same-origin requests so updated files load immediately
+  // Network-first with HTTP revalidation for same-origin requests so updated files load immediately
   if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-cache' })
         .then(response => {
           if (response && response.status === 200) {
             const clone = response.clone();
