@@ -1,6 +1,7 @@
-const CACHE_NAME = 'kavovy-denik-v1';
+const CACHE_NAME = 'kavovy-denik-v2';
 const STATIC_ASSETS = [
-  '/index.html',
+  './index.html',
+  './manifest.json',
   'https://cdn.tailwindcss.com',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
@@ -11,7 +12,7 @@ self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => {
-      return cache.addAll(['/index.html']).catch(() => {});
+      return cache.addAll(['./index.html']).catch(() => {});
     })
   );
 });
@@ -26,40 +27,57 @@ self.addEventListener('activate', event => {
   self.clients.claim();
 });
 
-// Fetch: cache-first for same-origin, network-first for Firebase/CDN
+// Fetch: network-first for same-origin and CDN, bypass non-GET & Firebase/API calls
 self.addEventListener('fetch', event => {
-  const url = new URL(event.request.url);
-
-  // Always go to network for Firebase (real-time data)
-  if (url.hostname.includes('firebase') || url.hostname.includes('firebaseio')) {
+  if (event.request.method !== 'GET') {
     return;
   }
 
-  // Cache-first for same-origin requests (HTML, images, local assets)
+  const url = new URL(event.request.url);
+
+  // Always bypass Firebase, Google APIs, and Nominatim geocoding
+  if (
+    url.hostname.includes('firebase') ||
+    url.hostname.includes('firebaseio') ||
+    url.hostname.includes('googleapis.com') ||
+    url.hostname.includes('gstatic.com') ||
+    url.hostname.includes('nominatim.openstreetmap.org')
+  ) {
+    return;
+  }
+
+  // Network-first for same-origin requests so updated index.html loads immediately
   if (url.origin === self.location.origin) {
     event.respondWith(
-      caches.match(event.request).then(cached => {
-        if (cached) return cached;
-        return fetch(event.request).then(response => {
+      fetch(event.request)
+        .then(response => {
           if (response && response.status === 200) {
             const clone = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+            caches.open(CACHE_NAME)
+              .then(cache => cache.put(event.request, clone).catch(() => {}))
+              .catch(() => {});
           }
           return response;
-        }).catch(() => caches.match('/index.html'));
-      })
+        })
+        .catch(() =>
+          caches.match(event.request).then(cached => cached || caches.match('./index.html'))
+        )
     );
     return;
   }
 
   // Network-first for CDN assets (Leaflet, Tailwind)
   event.respondWith(
-    fetch(event.request).then(response => {
-      if (response && response.status === 200) {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-      }
-      return response;
-    }).catch(() => caches.match(event.request))
+    fetch(event.request)
+      .then(response => {
+        if (response && (response.status === 200 || response.type === 'opaque')) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME)
+            .then(cache => cache.put(event.request, clone).catch(() => {}))
+            .catch(() => {});
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

@@ -1,0 +1,40 @@
+{
+  "rules": {
+    "userProfiles": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid == $uid"
+      }
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid"
+      }
+    },
+    "roasters": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "community_brews": {
+      ".read": "auth != null",
+      "$key": {
+        ".write": "auth != null && (!data.exists() || data.child('authorUid').val() == auth.uid)"
+      }
+    },
+    "community_consumed": {
+      ".read": "auth != null",
+      "$key": {
+        ".write": "auth != null && (!data.exists() || data.child('authorUid').val() == auth.uid)"
+      }
+    },
+    "community_likes": {
+      ".read": "auth != null",
+      "$postKey": {
+        "$uid": {
+          ".write": "auth != null && auth.uid == $uid"
+        }
+      }
+    }
+  }
+}

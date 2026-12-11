@@ -29,7 +29,7 @@
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-20">
 
-    <div id="viewLogin" class="fixed inset-0 bg-slate-800 z-[60] flex items-center justify-center block">
+    <div id="viewLogin" class="fixed inset-0 bg-slate-800 z-[60] flex items-center justify-center">
         <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-sm mx-4">
             <div class="text-center mb-8">
                 <div class="flex justify-center mb-4">
@@ -54,6 +54,8 @@
                 <div class="space-y-2 mt-2">
                     <button id="loginBtn" class="w-full bg-amber-600 text-white font-bold py-3 rounded-lg shadow-lg hover:bg-amber-700 transition">Přihlásit se</button>
                     <button id="registerBtn" class="w-full bg-slate-100 text-slate-700 font-bold py-3 rounded-lg shadow-sm hover:bg-slate-200 transition">Založit účet</button>
+                    <button id="cancelRegisterBtn" class="hidden w-full bg-slate-100 text-slate-600 font-bold py-2.5 rounded-lg hover:bg-slate-200 transition text-sm">Zpět na přihlášení</button>
+                    <button id="resetPasswordBtn" type="button" class="w-full text-xs text-amber-700 hover:underline pt-1">Zapomenuté heslo?</button>
                 </div>
             </div>
         </div>
@@ -65,10 +67,18 @@
                 <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
             </button>
             <h1 id="headerTitle" class="text-xl font-bold">Příprava kávy</h1>
+            <span id="dbStatusBadge" class="ml-auto text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-900/50 text-amber-100">Připojuji…</span>
         </header>
 
         <div id="emailWarningBanner" class="hidden bg-rose-600 text-white text-xs font-bold text-center p-2 z-10 relative">
             Váš e-mail není ověřený. <button id="resendEmailBtn" class="underline ml-1">Poslat odkaz znovu</button>
+        </div>
+
+        <div id="dbErrorBanner" class="hidden bg-amber-100 border-b border-amber-300 text-amber-950 text-xs p-3 z-10 relative">
+            <div class="max-w-md mx-auto flex items-start justify-between gap-2">
+                <div id="dbErrorText" class="leading-relaxed"></div>
+                <button onclick="retryDbConnection()" class="shrink-0 bg-amber-700 hover:bg-amber-800 text-white font-bold px-2.5 py-1 rounded">Zkusit znovu</button>
+            </div>
         </div>
 
         <nav id="mobileMenu" class="fixed inset-y-0 left-0 bg-white w-64 shadow-2xl z-40 menu-hidden pt-8 px-6 flex flex-col justify-between pb-8 overflow-y-auto">
@@ -418,7 +428,6 @@
                 </div>
             </div>
         </div>
-        </div>
     </div>
 
     <div id="editConsumedModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 modal-hidden modal-transition px-4">
@@ -531,6 +540,10 @@
         const auth = firebase.auth();
         const db = firebase.database();
         let currentUid = null;
+        let isRegistering = false;
+        let activeListeners = [];
+        let isDbConnected = false;
+        let hasDbPermissionError = false;
 
         let coffees = [];
         let brews = [];
@@ -543,40 +556,247 @@
         let allUserProfiles = {};
         let communityLikes = {};
 
-        function loadUserData() {
-            db.ref('userProfiles/' + currentUid).set({ username: getCurrentUser() });
-            
-            db.ref('userProfiles').on('value', snap => { allUserProfiles = snap.val() || {}; renderCommunity(); });
-            db.ref('users/' + currentUid + '/coffees').on('value', snap => { coffees = snap.val() ? Object.values(snap.val()) : []; renderCoffees(); refreshCoffeeSelect(); });
-            db.ref('users/' + currentUid + '/brews').on('value', snap => { brews = snap.val() ? Object.values(snap.val()).sort((a,b)=>b.id-a.id) : []; renderBrews(); renderHomeFeed(); });
-            db.ref('users/' + currentUid + '/consumed').on('value', snap => { consumed = snap.val() ? Object.values(snap.val()).sort((a,b)=>b.id-a.id) : []; renderConsumed(); renderHomeFeed(); });
-            db.ref('users/' + currentUid + '/following').on('value', snap => { following = snap.val() ? Object.values(snap.val()) : []; renderCommunity(); });
-            
-            db.ref('community_brews').on('value', snap => {
-                const raw = snap.val() || {};
-                communityBrews = Object.entries(raw).map(([k,v]) => ({...v, _fbKey: k})).sort((a,b)=>b.id-a.id);
-                renderCommunity();
-            });
-            db.ref('community_consumed').on('value', snap => {
-                const raw = snap.val() || {};
-                communityConsumed = Object.entries(raw).map(([k,v]) => ({...v, _fbKey: k})).sort((a,b)=>b.id-a.id);
-                renderCommunity();
-            });
-            db.ref('community_likes').on('value', snap => { communityLikes = snap.val() || {}; renderCommunity(); });
+        function escapeHtml(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
 
-            db.ref('roasters').on('value', snap => { 
-                if(snap.val()) roasters = Object.values(snap.val()); 
-                else { roasters = typeof defaultRoasters !== 'undefined' ? defaultRoasters : []; db.ref('roasters').set(roasters); }
-                renderRoasters(); updateRoasterSelects();
+        function parseCzechDate(dateString, fallbackTs) {
+            if (typeof dateString === 'number' && !isNaN(dateString)) return dateString;
+            if (dateString) {
+                const str = String(dateString).trim();
+                const m = str.match(/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+                if (m) {
+                    return new Date(parseInt(m[3], 10), parseInt(m[2], 10) - 1, parseInt(m[1], 10), parseInt(m[4], 10), parseInt(m[5], 10), parseInt(m[6] || '0', 10)).getTime();
+                }
+                const parsed = Date.parse(str);
+                if (!isNaN(parsed)) return parsed;
+            }
+            return typeof fallbackTs === 'number' && !isNaN(fallbackTs) ? fallbackTs : 0;
+        }
+
+        function formatShortDate(dateString, fallbackTs) {
+            if (dateString) {
+                const m = String(dateString).trim().match(/^(\d{1,2}\.\s*\d{1,2}\.\s*\d{4})/);
+                if (m) return m[1];
+                return String(dateString);
+            }
+            if (typeof fallbackTs === 'number' && !isNaN(fallbackTs)) {
+                return new Date(fallbackTs).toLocaleDateString('cs-CZ');
+            }
+            return '';
+        }
+
+        function getCacheKey(key) {
+            if (key === 'roasters') return 'kavovy_denik_cache_roasters';
+            return currentUid ? `kavovy_denik_cache_${currentUid}_${key}` : null;
+        }
+
+        function readLocalCache(key, fallback) {
+            try {
+                const ck = getCacheKey(key);
+                if (!ck) return fallback;
+                const raw = localStorage.getItem(ck);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch {
+                return fallback;
+            }
+        }
+
+        function writeLocalCache(key, data) {
+            try {
+                const ck = getCacheKey(key);
+                if (ck) localStorage.setItem(ck, JSON.stringify(data));
+            } catch {}
+        }
+
+        function updateDbStatusBadge() {
+            const badge = document.getElementById('dbStatusBadge');
+            if (!badge) return;
+            if (hasDbPermissionError) {
+                badge.textContent = 'Chyba DB';
+                badge.className = 'ml-auto text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-600 text-white';
+            } else if (isDbConnected) {
+                badge.textContent = 'DB Online';
+                badge.className = 'ml-auto text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-600 text-white';
+            } else {
+                badge.textContent = 'Offline';
+                badge.className = 'ml-auto text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-900/60 text-amber-100';
+            }
+        }
+
+        function handleDbError(context, err) {
+            console.error('[Firebase DB Error]', context, err);
+            const code = err && err.code ? String(err.code) : '';
+            const msg = err && err.message ? String(err.message) : String(err || 'Neznámá chyba');
+            const isPermDenied = code === 'PERMISSION_DENIED' || /permission_denied|permission denied/i.test(msg);
+            if (isPermDenied) {
+                hasDbPermissionError = true;
+            }
+            updateDbStatusBadge();
+            const banner = document.getElementById('dbErrorBanner');
+            const textEl = document.getElementById('dbErrorText');
+            if (banner && textEl) {
+                if (isPermDenied) {
+                    textEl.innerHTML = '<strong>Chyba oprávnění Firebase DB (Permission denied):</strong> Pravidla Realtime Database v projektu <code>jjcoffee-dd5e7</code> zamítla přístup (pravděpodobně vypršela 30denní testovací pravidla). Zobrazuji data z lokální mezipaměti. Nasazení souboru <code>database.rules.json</code> ve Firebase Console připojení obnoví.';
+                } else {
+                    textEl.innerHTML = `<strong>Problém s připojením k databázi (${escapeHtml(context)}):</strong> ${escapeHtml(msg)}. Zobrazuji data z lokální mezipaměti.`;
+                }
+                banner.classList.remove('hidden');
+            }
+        }
+
+        function clearDbError() {
+            hasDbPermissionError = false;
+            const banner = document.getElementById('dbErrorBanner');
+            if (banner) banner.classList.add('hidden');
+            updateDbStatusBadge();
+        }
+
+        function attachListener(ref, onVal, label) {
+            const cb = ref.on('value', snap => {
+                clearDbError();
+                onVal(snap);
+            }, err => handleDbError(label, err));
+            activeListeners.push({ ref, cb });
+        }
+
+        function detachAllListeners() {
+            activeListeners.forEach(({ ref, cb }) => {
+                try { ref.off('value', cb); } catch {}
             });
+            activeListeners = [];
+        }
+
+        function destroyArchiveMaps() {
+            if (typeof archiveMaps === 'object' && archiveMaps) {
+                Object.values(archiveMaps).forEach(m => { try { m.remove(); } catch {} });
+                archiveMaps = {};
+            }
+        }
+
+        function retryDbConnection() {
+            clearDbError();
+            if (currentUid) loadUserData();
+        }
+
+        function loadUserData() {
+            if (!currentUid) return;
+            detachAllListeners();
+
+            // Načtení lokální cache okamžitě pro případ výpadku nebo offline režimu
+            coffees = readLocalCache('coffees', []);
+            brews = readLocalCache('brews', []);
+            consumed = readLocalCache('consumed', []);
+            following = readLocalCache('following', []);
+            roasters = readLocalCache('roasters', []);
+            renderCoffees(); refreshCoffeeSelect(); updateFilters();
+            renderBrews(); renderConsumed(); renderHomeFeed(); renderHomeStats();
+            renderRoasters(); updateRoasterSelects();
+
+            attachListener(db.ref('.info/connected'), snap => {
+                isDbConnected = !!snap.val();
+                updateDbStatusBadge();
+            }, 'stav připojení');
+
+            db.ref('userProfiles/' + currentUid).set({ username: getCurrentUser() })
+                .catch(err => handleDbError('Uložení profilu', err));
+
+            attachListener(db.ref('userProfiles'), snap => {
+                allUserProfiles = snap.val() || {};
+                renderCommunity();
+            }, 'profily uživatelů');
+
+            attachListener(db.ref('users/' + currentUid + '/coffees'), snap => {
+                const raw = snap.val();
+                coffees = raw ? Object.values(raw).filter(Boolean) : [];
+                writeLocalCache('coffees', coffees);
+                renderCoffees(); refreshCoffeeSelect(); updateFilters();
+                renderBrews(); renderHomeFeed(); renderHomeStats();
+            }, 'načtení káv');
+
+            attachListener(db.ref('users/' + currentUid + '/brews'), snap => {
+                const raw = snap.val();
+                brews = raw ? Object.values(raw).filter(Boolean).sort((a, b) => (b.timestamp || b.id || 0) - (a.timestamp || a.id || 0)) : [];
+                writeLocalCache('brews', brews);
+                renderBrews(); renderHomeFeed(); renderHomeStats();
+            }, 'načtení extrakcí');
+
+            attachListener(db.ref('users/' + currentUid + '/consumed'), snap => {
+                const raw = snap.val();
+                consumed = raw ? Object.values(raw).filter(Boolean).sort((a, b) => (b.timestamp || b.id || 0) - (a.timestamp || a.id || 0)) : [];
+                writeLocalCache('consumed', consumed);
+                renderConsumed(); renderHomeFeed(); renderHomeStats();
+            }, 'načtení kávy venku');
+
+            attachListener(db.ref('users/' + currentUid + '/following'), snap => {
+                const raw = snap.val();
+                following = raw ? Object.values(raw).filter(Boolean) : [];
+                writeLocalCache('following', following);
+                renderCommunity();
+            }, 'načtení sledovaných');
+
+            attachListener(db.ref('community_brews'), snap => {
+                const raw = snap.val() || {};
+                communityBrews = Object.entries(raw).filter(([, v]) => v && typeof v === 'object').map(([k, v]) => ({ ...v, _fbKey: k })).sort((a, b) => (b.timestamp || b.id || 0) - (a.timestamp || a.id || 0));
+                renderCommunity();
+            }, 'komunitní extrakce');
+
+            attachListener(db.ref('community_consumed'), snap => {
+                const raw = snap.val() || {};
+                communityConsumed = Object.entries(raw).filter(([, v]) => v && typeof v === 'object').map(([k, v]) => ({ ...v, _fbKey: k })).sort((a, b) => (b.timestamp || b.id || 0) - (a.timestamp || a.id || 0));
+                renderCommunity();
+            }, 'komunitní káva venku');
+
+            attachListener(db.ref('community_likes'), snap => {
+                communityLikes = snap.val() || {};
+                renderCommunity();
+            }, 'lajky komunity');
+
+            attachListener(db.ref('roasters'), snap => {
+                const raw = snap.val();
+                if (raw) {
+                    roasters = Object.entries(raw)
+                        .filter(([, v]) => v && typeof v === 'object')
+                        .map(([k, v]) => ({ ...v, _fbKey: k }));
+                } else {
+                    const seedObj = {};
+                    const seedList = typeof defaultRoasters !== 'undefined' ? defaultRoasters : [];
+                    seedList.forEach(r => {
+                        seedObj['r_' + r.id] = { id: r.id, name: r.name, location: r.location, ratings: r.ratings || {} };
+                    });
+                    roasters = seedList.map(r => ({ ...r, _fbKey: 'r_' + r.id }));
+                    if (Object.keys(seedObj).length) {
+                        db.ref('roasters').set(seedObj).catch(err => handleDbError('Inicializace pražíren', err));
+                    }
+                }
+                writeLocalCache('roasters', roasters);
+                renderRoasters(); updateRoasterSelects();
+            }, 'načtení pražíren');
         }
         
         function saveDb(type) {
-            if(type === 'coffees') db.ref('users/' + currentUid + '/coffees').set(coffees);
-            if(type === 'brews') db.ref('users/' + currentUid + '/brews').set(brews);
-            if(type === 'consumed') db.ref('users/' + currentUid + '/consumed').set(consumed);
-            if(type === 'roasters') db.ref('roasters').set(roasters);
-            if(type === 'following') db.ref('users/' + currentUid + '/following').set(following);
+            if (!currentUid) return;
+            if (type === 'coffees') {
+                writeLocalCache('coffees', coffees);
+                db.ref('users/' + currentUid + '/coffees').set(coffees).then(() => clearDbError()).catch(err => handleDbError('Uložení káv', err));
+            }
+            if (type === 'brews') {
+                writeLocalCache('brews', brews);
+                db.ref('users/' + currentUid + '/brews').set(brews).then(() => clearDbError()).catch(err => handleDbError('Uložení extrakce', err));
+            }
+            if (type === 'consumed') {
+                writeLocalCache('consumed', consumed);
+                db.ref('users/' + currentUid + '/consumed').set(consumed).then(() => clearDbError()).catch(err => handleDbError('Uložení kávy venku', err));
+            }
+            if (type === 'following') {
+                writeLocalCache('following', following);
+                db.ref('users/' + currentUid + '/following').set(following).then(() => clearDbError()).catch(err => handleDbError('Uložení sledování', err));
+            }
         }
 
         function getCurrentUser() {
@@ -584,9 +804,18 @@
             return auth.currentUser ? auth.currentUser.email.split('@')[0].replace(/\./g, '_') : '';
         }
 
+        function resetAuthFormToLogin() {
+            document.getElementById('nicknameContainer').classList.add('hidden');
+            document.getElementById('loginBtn').classList.remove('hidden');
+            document.getElementById('cancelRegisterBtn').classList.add('hidden');
+            document.getElementById('resetPasswordBtn').classList.remove('hidden');
+            document.getElementById('registerBtn').innerText = 'Založit účet';
+        }
+
         // --- AUTH ---
         function checkAuth() { 
             auth.onAuthStateChanged(user => {
+                if (isRegistering) return;
                 if (user) { 
                     if (!user.emailVerified) {
                         document.getElementById('emailWarningBanner').classList.remove('hidden');
@@ -596,37 +825,52 @@
                     currentUid = user.uid;
                     document.getElementById('loggedUserName').innerText = getCurrentUser();
                     document.getElementById('homeUserName').innerText = getCurrentUser();
-                    document.getElementById('viewLogin').classList.replace('block', 'hidden'); 
-                    document.getElementById('appContainer').classList.replace('hidden', 'block'); 
+                    document.getElementById('viewLogin').classList.add('hidden'); 
+                    document.getElementById('appContainer').classList.remove('hidden'); 
                     loadUserData();
                     switchView('home'); 
                 } else { 
+                    detachAllListeners();
+                    destroyArchiveMaps();
                     currentUid = null;
-                    document.getElementById('viewLogin').classList.replace('hidden', 'block'); 
-                    document.getElementById('appContainer').classList.replace('block', 'hidden'); 
+                    isDbConnected = false;
+                    hasDbPermissionError = false;
+                    coffees = []; brews = []; consumed = []; roasters = [];
+                    following = []; communityBrews = []; communityConsumed = [];
+                    allUserProfiles = {}; communityLikes = {};
+                    const errBanner = document.getElementById('dbErrorBanner');
+                    if (errBanner) errBanner.classList.add('hidden');
+                    updateDbStatusBadge();
+                    document.getElementById('viewLogin').classList.remove('hidden'); 
+                    document.getElementById('appContainer').classList.add('hidden'); 
                 }
             });
         }
         
         document.getElementById('resendEmailBtn').addEventListener('click', () => {
             if(auth.currentUser) {
-                auth.currentUser.sendEmailVerification();
-                alert('Ověřovací e-mail byl znovu odeslán. Zkontrolujte si prosím schránku (i složku Spam).');
+                auth.currentUser.sendEmailVerification()
+                    .then(() => alert('Ověřovací e-mail byl znovu odeslán. Zkontrolujte si prosím schránku (i složku Spam).'))
+                    .catch(err => alert('Chyba odeslání e-mailu: ' + err.message));
             }
         });
 
-        document.getElementById('loginBtn').addEventListener('click', () => { 
+        function submitLogin() {
             const e = document.getElementById('loginEmail').value.trim();
             const p = document.getElementById('loginPassword').value;
             if(!e || !p) return alert('Zadejte email a heslo.');
             auth.signInWithEmailAndPassword(e, p).catch(err => alert('Chyba přihlášení: ' + err.message));
-        });
-        document.getElementById('registerBtn').addEventListener('click', () => { 
+        }
+
+        function submitRegister() {
             const nicknameContainer = document.getElementById('nicknameContainer');
             if (nicknameContainer.classList.contains('hidden')) {
                 nicknameContainer.classList.remove('hidden');
                 document.getElementById('loginBtn').classList.add('hidden');
+                document.getElementById('resetPasswordBtn').classList.add('hidden');
+                document.getElementById('cancelRegisterBtn').classList.remove('hidden');
                 document.getElementById('registerBtn').innerText = 'Dokončit registraci';
+                document.getElementById('loginNickname').focus();
                 return;
             }
 
@@ -635,16 +879,42 @@
             const n = document.getElementById('loginNickname').value.trim();
             if(!e || !p || !n) return alert('Zadejte přezdívku, email a heslo.');
             
+            isRegistering = true;
             auth.createUserWithEmailAndPassword(e, p).then(cred => {
                 return cred.user.updateProfile({ displayName: n }).then(() => {
-                    cred.user.sendEmailVerification();
+                    return cred.user.sendEmailVerification().catch(() => {});
+                }).then(() => {
                     alert('Registrace úspěšná! Poslali jsme vám ověřovací e-mail. Prosím, klikněte na odkaz v e-mailu a poté se přihlaste.');
-                    auth.signOut();
-                    nicknameContainer.classList.add('hidden');
-                    document.getElementById('loginBtn').classList.remove('hidden');
-                    document.getElementById('registerBtn').innerText = 'Založit účet';
+                    isRegistering = false;
+                    return auth.signOut();
+                }).then(() => {
+                    resetAuthFormToLogin();
                 });
-            }).catch(err => alert('Chyba registrace: ' + err.message));
+            }).catch(err => {
+                isRegistering = false;
+                alert('Chyba registrace: ' + err.message);
+            });
+        }
+
+        document.getElementById('loginBtn').addEventListener('click', submitLogin);
+        document.getElementById('registerBtn').addEventListener('click', submitRegister);
+        document.getElementById('cancelRegisterBtn').addEventListener('click', resetAuthFormToLogin);
+        document.getElementById('resetPasswordBtn').addEventListener('click', () => {
+            const e = document.getElementById('loginEmail').value.trim();
+            if (!e) return alert('Nejprve zadejte svůj e-mail do pole výše.');
+            auth.sendPasswordResetEmail(e)
+                .then(() => alert('Odkaz pro obnovení hesla byl odeslán na váš e-mail.'))
+                .catch(err => alert('Chyba při obnovení hesla: ' + err.message));
+        });
+        ['loginNickname', 'loginEmail', 'loginPassword'].forEach(id => {
+            document.getElementById(id).addEventListener('keydown', ev => {
+                if (ev.key === 'Enter') {
+                    ev.preventDefault();
+                    const inRegister = !document.getElementById('nicknameContainer').classList.contains('hidden');
+                    if (inRegister) submitRegister();
+                    else submitLogin();
+                }
+            });
         });
         document.getElementById('logoutBtn').addEventListener('click', () => { 
             auth.signOut(); 
@@ -680,7 +950,7 @@
             const n = document.getElementById('setNickname').value.trim();
             if(!n) return alert('Zadejte přezdívku.');
             auth.currentUser.updateProfile({ displayName: n }).then(() => {
-                db.ref('userProfiles/' + currentUid).set({ username: n });
+                db.ref('userProfiles/' + currentUid).set({ username: n }).catch(err => handleDbError('Uložení přezdívky', err));
                 document.getElementById('loggedUserName').innerText = n;
                 document.getElementById('homeUserName').innerText = n;
                 alert('Přezdívka úspěšně změněna!');
@@ -754,7 +1024,7 @@
             const friSection = document.getElementById('commFriendsSection'); if(friSection) friSection.innerHTML = '';
             if(!pubSection || !friSection) return;
             
-            let allPub = [...communityBrews.map(x => ({...x, isConsumed:false})), ...communityConsumed.map(x => ({...x, isConsumed:true}))].sort((a,b) => parseCzechDate(b.date) - parseCzechDate(a.date));
+            let allPub = [...communityBrews.map(x => ({...x, isConsumed:false})), ...communityConsumed.map(x => ({...x, isConsumed:true}))].sort((a,b) => parseCzechDate(b.date, b.timestamp || b.id) - parseCzechDate(a.date, a.timestamp || a.id));
             
             let friLogs = allPub.filter(x => following.includes(x.authorUid) && (x.visibility === 'public' || x.visibility === 'friends'));
             let pubLogs = allPub.filter(x => x.visibility === 'public');
@@ -762,28 +1032,36 @@
             const renderPost = (l) => {
                 const icon = l.isConsumed ? '🥤' : '☕';
                 const styleClass = l.isConsumed ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-800';
-                const col = l.isConsumed ? 'community_consumed' : 'community_brews';
                 const fbKey = l._fbKey || '';
                 const likesForPost = fbKey && communityLikes[fbKey] ? communityLikes[fbKey] : {};
                 const likeCount = Object.keys(likesForPost).length;
                 const iLiked = currentUid && !!likesForPost[currentUid];
+                const sat = l.satisfaction ?? 50;
+                const coffeeLabel = l.coffeeName
+                    ? `${escapeHtml(l.coffeeName)}${l.roasterName ? ' (' + escapeHtml(l.roasterName) + ')' : ''}`
+                    : 'Kávu';
+                const actionLabel = l.isConsumed
+                    ? `si dal(a) ${escapeHtml(l.type)}`
+                    : `připravil(a) ${coffeeLabel}`;
+                const subLabel = l.isConsumed ? escapeHtml(l.location) : escapeHtml(l.method);
                 return `
                 <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
                     <div class="flex justify-between items-center">
                         <div class="flex items-center space-x-3 w-3/4">
                             <div class="${styleClass} w-10 h-10 rounded-full flex items-center justify-center text-lg shrink-0">${icon}</div>
                             <div class="truncate w-full">
-                                <div class="font-bold text-slate-800 text-sm truncate w-full">${l.authorName} <span class="text-[10px] font-normal text-slate-400 ml-1">připravil${l.isConsumed?'a v':''} ${l.isConsumed ? l.type : 'Kávu'}</span></div>
-                                <div class="text-[10px] text-slate-500 truncate w-full">${l.isConsumed ? l.location : l.method}</div>
+                                <div class="font-bold text-slate-800 text-sm truncate w-full">${escapeHtml(l.authorName)} <span class="text-[10px] font-normal text-slate-400 ml-1">${actionLabel}</span></div>
+                                <div class="text-[10px] text-slate-500 truncate w-full">${subLabel}</div>
                             </div>
                         </div>
                         <div class="text-right shrink-0 w-1/4">
-                            <div class="text-[10px] text-slate-400 mb-1 whitespace-nowrap">${l.date.split(' ').slice(0, 3).join(' ')}</div>
-                            <div class="text-xs font-bold ${l.satisfaction >= 70 ? 'text-emerald-600' : (l.satisfaction <= 30 ? 'text-rose-600' : 'text-amber-600')}">${l.satisfaction}%</div>
+                            <div class="text-[10px] text-slate-400 mb-1 whitespace-nowrap">${escapeHtml(formatShortDate(l.date, l.timestamp || l.id))}</div>
+                            <div class="text-xs font-bold ${sat >= 70 ? 'text-emerald-600' : (sat <= 30 ? 'text-rose-600' : 'text-amber-600')}">${sat}%</div>
                         </div>
                     </div>
+                    ${l.notes ? `<div class="mt-2 text-xs text-slate-600 italic px-1">"${escapeHtml(l.notes)}"</div>` : ''}
                     ${fbKey ? `<div class="mt-2 pt-2 border-t border-slate-100 flex justify-end">
-                        <button onclick="toggleLike('${fbKey}')" class="flex items-center space-x-1 text-xs font-bold px-2 py-1 rounded-full transition ${iLiked ? 'bg-rose-100 text-rose-600' : 'bg-slate-100 text-slate-400 hover:bg-rose-50 hover:text-rose-400'}">
+                        <button onclick="toggleLike('${escapeHtml(fbKey)}')" class="flex items-center space-x-1 text-xs font-bold px-2 py-1 rounded-full transition ${iLiked ? 'bg-rose-100 text-rose-600' : 'bg-slate-100 text-slate-400 hover:bg-rose-50 hover:text-rose-400'}">
                             <span>${iLiked ? '❤️' : '🤍'}</span><span>${likeCount > 0 ? likeCount : ''}</span>
                         </button>
                     </div>` : ''}
@@ -800,21 +1078,21 @@
         function renderCommunitySearch() {
             const query = document.getElementById('commSearchInput').value.toLowerCase();
             const resSection = document.getElementById('commSearchResults'); resSection.innerHTML = '';
-            const uids = Object.keys(allUserProfiles).filter(k => k !== currentUid && allUserProfiles[k].username.toLowerCase().includes(query));
+            const uids = Object.keys(allUserProfiles).filter(k => k !== currentUid && (allUserProfiles[k]?.username || '').toLowerCase().includes(query));
             if(!uids.length) { resSection.innerHTML = '<div class="text-center text-slate-500 text-sm p-4">Nikdo nenalezen.</div>'; return; }
             uids.forEach(uid => {
                 const isF = following.includes(uid);
                 resSection.innerHTML += `
                 <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-100 flex justify-between items-center">
-                    <div class="font-bold text-slate-700">${allUserProfiles[uid].username}</div>
-                    <button onclick="toggleFollow('${uid}')" class="px-3 py-1 rounded text-sm font-bold ${isF ? 'bg-slate-200 text-slate-600' : 'bg-emerald-100 text-emerald-700'}">${isF ? 'Zrušit sledování' : 'Sledovat'}</button>
+                    <div class="font-bold text-slate-700">${escapeHtml(allUserProfiles[uid]?.username || 'Neznámý uživatel')}</div>
+                    <button onclick="toggleFollow('${escapeHtml(uid)}')" class="px-3 py-1 rounded text-sm font-bold ${isF ? 'bg-slate-200 text-slate-600' : 'bg-emerald-100 text-emerald-700'}">${isF ? 'Zrušit sledování' : 'Sledovat'}</button>
                 </div>`;
             });
         }
 
         // --- INICIALIZACE METOD ---
         const brewMethodSelect = document.getElementById('brewMethod');
-        Object.keys(kbMethods).forEach(m => { brewMethodSelect.innerHTML += `<option value="${m}">${m}</option>`; });
+        Object.keys(kbMethods).forEach(m => { brewMethodSelect.innerHTML += `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`; });
 
         // --- PRAŽÍRNY (Přidávání a Komunitní Hodnocení) ---
         document.getElementById('saveRoasterBtn').addEventListener('click', () => {
@@ -822,8 +1100,11 @@
             const loc = document.getElementById('newRoasterLocation').value.trim() || 'Neznámá lokalita';
             if(!name) return alert('Zadejte název pražírny.');
             
-            roasters.push({ id: Date.now(), name: name, location: loc, ratings: {} });
-            saveDb('roasters');
+            const newRoaster = { id: Date.now(), name: name, location: loc, ratings: {} };
+            const ref = db.ref('roasters').push();
+            roasters.push({ ...newRoaster, _fbKey: ref.key });
+            writeLocalCache('roasters', roasters);
+            ref.set(newRoaster).then(() => clearDbError()).catch(err => handleDbError('Uložení pražírny', err));
             
             document.getElementById('newRoasterName').value = '';
             document.getElementById('newRoasterLocation').value = '';
@@ -837,7 +1118,7 @@
 
             // Výpočet průměru pro každou pražírnu
             const roastersWithAvg = roasters.map(r => {
-                const vals = Object.values(r.ratings || {});
+                const vals = Object.values(r.ratings || {}).filter(v => typeof v === 'number');
                 const avg = vals.length > 0 ? (vals.reduce((a,b)=>a+b,0) / vals.length) : 0;
                 return { ...r, avgRating: avg, count: vals.length };
             });
@@ -846,25 +1127,25 @@
             const sorted = roastersWithAvg.sort((a, b) => b.avgRating - a.avgRating);
             
             sorted.forEach(r => {
-                const userRating = (r.ratings && r.ratings[currentUser]) ? r.ratings[currentUser] : 0;
+                const userRating = (r.ratings && (r.ratings[currentUid] ?? r.ratings[currentUser])) || 0;
                 let stars = '';
                 for(let i=1; i<=5; i++) {
-                    stars += `<span onclick="rateRoaster(${r.id}, ${i})" class="cursor-pointer text-3xl transition ${userRating >= i ? 'text-amber-500 drop-shadow-sm' : 'text-slate-200 hover:text-amber-300'}">★</span>`;
+                    stars += `<span onclick="rateRoaster(${Number(r.id)}, ${i})" class="cursor-pointer text-3xl transition ${userRating >= i ? 'text-amber-500 drop-shadow-sm' : 'text-slate-200 hover:text-amber-300'}">★</span>`;
                 }
                 
                 list.innerHTML += `
                 <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col">
                     <div class="flex justify-between items-start">
                         <div>
-                            <div class="font-bold text-slate-800 text-lg">${r.name}</div>
+                            <div class="font-bold text-slate-800 text-lg">${escapeHtml(r.name)}</div>
                             <div class="text-xs text-slate-500 mt-1 flex items-center">
                                 <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                                ${r.location}
+                                ${escapeHtml(r.location)}
                             </div>
                         </div>
                         <div class="text-right">
                             <div class="text-lg font-bold ${r.avgRating > 0 ? 'text-amber-600' : 'text-slate-400'}">${r.avgRating > 0 ? r.avgRating.toFixed(1) + ' ★' : '-'}</div>
-                            <div class="text-[10px] text-slate-400 uppercase tracking-wider">${r.count} ${r.count === 1 ? 'hodnocení' : 'hodnocení'}</div>
+                            <div class="text-[10px] text-slate-400 uppercase tracking-wider">${r.count} hodnocení</div>
                         </div>
                     </div>
                     <div class="mt-3 bg-slate-50 px-3 py-2 rounded flex justify-between items-center border border-slate-100">
@@ -876,12 +1157,24 @@
         }
 
         function rateRoaster(id, rating) {
+            if (!currentUid) return;
             const idx = roasters.findIndex(r => r.id === id);
-            const currentUser = getCurrentUser();
             if(idx > -1) { 
-                if(!roasters[idx].ratings) roasters[idx].ratings = {};
-                roasters[idx].ratings[currentUser] = rating; 
-                saveDb('roasters'); 
+                const r = roasters[idx];
+                const currentUser = getCurrentUser();
+                if(!r.ratings) r.ratings = {};
+                r.ratings[currentUid] = rating;
+                const fbKey = r._fbKey || String(idx);
+                if (currentUser && currentUser !== currentUid && r.ratings[currentUser] !== undefined) {
+                    delete r.ratings[currentUser];
+                    if (!/[.#$\[\]\/]/.test(currentUser)) {
+                        db.ref('roasters/' + fbKey + '/ratings/' + currentUser).remove().catch(() => {});
+                    }
+                }
+                writeLocalCache('roasters', roasters);
+                db.ref('roasters/' + fbKey + '/ratings/' + currentUid).set(rating)
+                    .then(() => clearDbError())
+                    .catch(err => handleDbError('Hodnocení pražírny', err));
                 renderRoasters(); 
             }
         }
@@ -889,7 +1182,7 @@
         function updateRoasterSelects() {
             const selNew = document.getElementById('newCoffeeRoaster');
             const selEdit = document.getElementById('ecRoaster');
-            const options = '<option value="" disabled selected>Vyberte pražírnu...</option>' + [...roasters].sort((a,b)=>a.name.localeCompare(b.name)).map(r => `<option value="${r.name}">${r.name}</option>`).join('');
+            const options = '<option value="" disabled selected>Vyberte pražírnu...</option>' + [...roasters].sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(r => `<option value="${escapeHtml(r.name)}">${escapeHtml(r.name)}</option>`).join('');
             selNew.innerHTML = options; selEdit.innerHTML = options;
         }
 
@@ -904,7 +1197,7 @@
         });
 
         document.getElementById('saveCoffeeBtn').addEventListener('click', () => {
-            const name = document.getElementById('newCoffeeName').value;
+            const name = document.getElementById('newCoffeeName').value.trim();
             const roaster = document.getElementById('newCoffeeRoaster').value;
             if(!name || !roaster) { alert('Zadejte název kávy a vyberte pražírnu!'); return; }
             coffees.push({
@@ -914,21 +1207,35 @@
             });
             saveDb('coffees');
             document.getElementById('newCoffeeName').value = ''; document.getElementById('newCoffeeRoaster').value = ''; document.getElementById('cNotes').value = '';
-            renderCoffees();
+            renderCoffees(); refreshCoffeeSelect(); updateFilters();
         });
 
         function renderCoffees() {
             const list = document.getElementById('coffeeList'); list.innerHTML = '';
+            if(!coffees.length) { list.innerHTML = '<div class="text-center text-slate-500 text-sm p-4 bg-white rounded-xl">Zatím nemáte uloženou žádnou kávu.</div>'; return; }
             coffees.forEach(c => { 
                 list.innerHTML += `
-                <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200 flex justify-between items-center">
-                    <div class="truncate pr-4">
-                        <div class="font-bold text-slate-800 truncate">${c.name}</div>
-                        <div class="text-xs text-slate-500 truncate">${c.roaster}</div>
+                <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200 flex justify-between items-center gap-2">
+                    <div class="truncate pr-2">
+                        <div class="font-bold text-slate-800 truncate">${escapeHtml(c.name)}</div>
+                        <div class="text-xs text-slate-500 truncate">${escapeHtml(c.roaster)}</div>
                     </div>
-                    <button onclick="openEditCoffee(${c.id})" class="text-amber-600 hover:text-amber-800 p-2 bg-amber-50 rounded font-semibold text-xs whitespace-nowrap">✏️ Upravit</button>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="openEditCoffee(${Number(c.id)})" class="text-amber-600 hover:text-amber-800 p-2 bg-amber-50 rounded font-semibold text-xs whitespace-nowrap">✏️ Upravit</button>
+                        <button onclick="deleteCoffee(${Number(c.id)})" class="text-rose-500 hover:text-rose-700 p-2 bg-rose-50 rounded font-semibold text-xs whitespace-nowrap" title="Smazat kávu">🗑️</button>
+                    </div>
                 </div>`; 
             });
+        }
+
+        function deleteCoffee(id) {
+            if(!confirm('Smazat tuto kávu z číselníku?')) return;
+            const idx = coffees.findIndex(c => c.id === id);
+            if(idx > -1) {
+                coffees.splice(idx, 1);
+                saveDb('coffees');
+                renderCoffees(); refreshCoffeeSelect(); updateFilters();
+            }
         }
 
         function openEditCoffee(id) {
@@ -936,10 +1243,10 @@
             document.getElementById('editCoffeeId').value = c.id;
             document.getElementById('ecName').value = c.name;
             document.getElementById('ecRoaster').value = c.roaster || '';
-            document.getElementById('ecBitter').value = c.bitter || 5;
-            document.getElementById('ecAcid').value = c.acid || 5;
-            document.getElementById('ecSweet').value = c.sweet || 5;
-            document.getElementById('ecBody').value = c.body || 5;
+            document.getElementById('ecBitter').value = c.bitter ?? 5;
+            document.getElementById('ecAcid').value = c.acid ?? 5;
+            document.getElementById('ecSweet').value = c.sweet ?? 5;
+            document.getElementById('ecBody').value = c.body ?? 5;
             document.getElementById('ecNotes').value = c.notes || '';
             document.getElementById('editCoffeeModal').classList.replace('modal-hidden', 'modal-visible');
         }
@@ -957,13 +1264,13 @@
                 coffees[idx].notes = document.getElementById('ecNotes').value;
                 saveDb('coffees');
                 document.getElementById('editCoffeeModal').classList.replace('modal-visible', 'modal-hidden');
-                renderCoffees();
+                renderCoffees(); refreshCoffeeSelect(); updateFilters();
             }
         }
 
         function refreshCoffeeSelect() {
             const select = document.getElementById('coffeeSelect'); select.innerHTML = '<option value="" disabled selected>Vyberte kávu...</option>';
-            coffees.forEach(c => select.innerHTML += `<option value="${c.id}">${c.name} (${c.roaster})</option>`);
+            coffees.forEach(c => select.innerHTML += `<option value="${Number(c.id)}">${escapeHtml(c.name)} (${escapeHtml(c.roaster)})</option>`);
         }
 
         // --- PŘÍPRAVA A RECEPTY ---
@@ -981,7 +1288,7 @@
 
         // --- STOPKY A HODNOCENÍ ---
         let startTime, difference, tInterval, running = false, autoStopped = false;
-        function startTimer() { if (!running) { startTime = new Date().getTime() - (difference || 0); tInterval = setInterval(updateTime, 10); running = true; autoStopped = false; } }
+        function startTimer() { if (!running) { startTime = new Date().getTime() - (difference || 0); tInterval = setInterval(updateTime, 50); running = true; autoStopped = false; } }
         function stopTimer() { if (running) { clearInterval(tInterval); running = false; } }
         function resetTimer() { stopTimer(); difference = 0; document.getElementById('display').innerHTML = "00:00.0"; }
         function updateTime() {
@@ -998,23 +1305,36 @@
         document.getElementById('sliderSatisfaction').addEventListener('input', (e) => { e.target.style.accentColor = `hsl(${(e.target.value/100)*120},80%,45%)`; document.getElementById('satEmoji').innerText = e.target.value<20?'🤢':e.target.value<40?'🙁':e.target.value<60?'😐':e.target.value<80?'🙂':'😍'; });
         
         document.getElementById('saveFinalBtn').addEventListener('click', () => {
+            const now = Date.now();
+            const coffeeId = parseInt(document.getElementById('coffeeSelect').value);
+            const selectedCoffee = coffees.find(c => c.id === coffeeId);
             const brewData = {
-                id: Date.now(), date: new Date().toLocaleString('cs-CZ'), coffeeId: parseInt(document.getElementById('coffeeSelect').value),
+                id: now, timestamp: now, date: new Date(now).toLocaleString('cs-CZ'), coffeeId: coffeeId,
                 method: document.getElementById('brewMethod').value, doseIn: parseFloat(doseInInput.value), ratio: parseFloat(ratioInput.value),
                 time: document.getElementById('display').innerText, bitter: parseInt(document.getElementById('sliderBitter').value),
                 acid: parseInt(document.getElementById('sliderAcid').value), sweet: parseInt(document.getElementById('sliderSweet').value),
                 body: parseInt(document.getElementById('sliderBody').value), satisfaction: parseInt(document.getElementById('sliderSatisfaction').value),
                 notes: document.getElementById('notesInput').value, visibility: document.getElementById('brewVisibility').value
             };
+            if (brewData.visibility !== 'private') {
+                const ref = db.ref('community_brews').push();
+                brewData.firebaseKey = ref.key;
+                ref.set({
+                    ...brewData,
+                    coffeeName: selectedCoffee ? selectedCoffee.name : 'Neznámá káva',
+                    roasterName: selectedCoffee ? selectedCoffee.roaster : '',
+                    authorUid: currentUid,
+                    authorName: getCurrentUser()
+                }).then(() => clearDbError()).catch(err => handleDbError('Sdílení extrakce', err));
+            }
             brews.unshift(brewData);
             saveDb('brews');
-            if (brewData.visibility !== 'private') {
-                const ref = db.ref('community_brews').push({ ...brewData, authorUid: currentUid, authorName: getCurrentUser() });
-                // Store firebase key back so edits/deletes can sync
-                brewData.firebaseKey = ref.key;
-                brews[0].firebaseKey = ref.key;
-                saveDb('brews');
-            }
+            document.getElementById('notesInput').value = '';
+            document.getElementById('sliderBitter').value = 5; document.getElementById('sliderAcid').value = 5;
+            document.getElementById('sliderSweet').value = 5; document.getElementById('sliderBody').value = 5;
+            document.getElementById('sliderSatisfaction').value = 50;
+            document.getElementById('sliderSatisfaction').style.accentColor = 'hsl(60, 80%, 45%)';
+            document.getElementById('satEmoji').innerText = '😐';
             document.getElementById('ratingModal').classList.replace('modal-visible','modal-hidden'); resetTimer(); switchView('archive');
         });
 
@@ -1022,8 +1342,8 @@
         function openEditBrew(id) {
             const b = brews.find(x => x.id === id); if(!b) return;
             document.getElementById('ebId').value = b.id; document.getElementById('ebDoseIn').value = b.doseIn; document.getElementById('ebRatio').value = b.ratio; document.getElementById('ebTime').value = b.time;
-            document.getElementById('ebBitter').value = b.bitter || 5; document.getElementById('ebAcid').value = b.acid || 5; document.getElementById('ebSweet').value = b.sweet || 5; document.getElementById('ebBody').value = b.body || 5;
-            document.getElementById('ebSatisfaction').value = b.satisfaction || 50; document.getElementById('ebNotes').value = b.notes || '';
+            document.getElementById('ebBitter').value = b.bitter ?? 5; document.getElementById('ebAcid').value = b.acid ?? 5; document.getElementById('ebSweet').value = b.sweet ?? 5; document.getElementById('ebBody').value = b.body ?? 5;
+            document.getElementById('ebSatisfaction').value = b.satisfaction ?? 50; document.getElementById('ebNotes').value = b.notes || '';
             document.getElementById('editBrewModal').classList.replace('modal-hidden', 'modal-visible');
         }
         function saveEditBrew() {
@@ -1035,7 +1355,7 @@
                 // Sync to community if a firebaseKey exists
                 if(brews[idx].firebaseKey) {
                     const upd = { doseIn: brews[idx].doseIn, ratio: brews[idx].ratio, time: brews[idx].time, bitter: brews[idx].bitter, acid: brews[idx].acid, sweet: brews[idx].sweet, body: brews[idx].body, satisfaction: brews[idx].satisfaction, notes: brews[idx].notes };
-                    db.ref('community_brews/' + brews[idx].firebaseKey).update(upd);
+                    db.ref('community_brews/' + brews[idx].firebaseKey).update(upd).catch(err => handleDbError('Aktualizace komunitního záznamu', err));
                 }
                 saveDb('brews'); document.getElementById('editBrewModal').classList.replace('modal-visible', 'modal-hidden'); renderBrews();
             }
@@ -1045,10 +1365,13 @@
             if(!confirm('Smazat tento záznam?')) return;
             const idx = brews.findIndex(b => b.id === id);
             if(idx > -1) {
-                if(brews[idx].firebaseKey) db.ref('community_brews/' + brews[idx].firebaseKey).remove();
+                if(brews[idx].firebaseKey) {
+                    db.ref('community_brews/' + brews[idx].firebaseKey).remove().catch(err => handleDbError('Smazání z komunity', err));
+                    db.ref('community_likes/' + brews[idx].firebaseKey).remove().catch(() => {});
+                }
                 brews.splice(idx, 1);
                 saveDb('brews');
-                renderBrews();
+                renderBrews(); renderHomeFeed(); renderHomeStats();
             }
         }
 
@@ -1072,9 +1395,9 @@
 
         document.getElementById('toggleFilterBtn').addEventListener('click', () => { document.getElementById('filterPanel').classList.toggle('filter-expanded'); document.getElementById('filterIcon').classList.toggle('rotate-180'); });
         function updateFilters() {
-            const uNames = [...new Set(coffees.map(c=>c.name))], uRoast = [...new Set(coffees.map(c=>c.roaster))];
-            document.getElementById('filterCoffeeName').innerHTML = '<option value="all">Všechny kávy</option>' + uNames.map(n=>`<option value="${n}">${n}</option>`).join('');
-            document.getElementById('filterRoaster').innerHTML = '<option value="all">Všechny pražírny</option>' + uRoast.map(r=>`<option value="${r}">${r}</option>`).join('');
+            const uNames = [...new Set(coffees.map(c=>c.name).filter(Boolean))], uRoast = [...new Set(coffees.map(c=>c.roaster).filter(Boolean))];
+            document.getElementById('filterCoffeeName').innerHTML = '<option value="all">Všechny kávy</option>' + uNames.map(n=>`<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+            document.getElementById('filterRoaster').innerHTML = '<option value="all">Všechny pražírny</option>' + uRoast.map(r=>`<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
         }
         document.getElementById('clearFiltersBtn').addEventListener('click', () => { document.getElementById('filterCoffeeName').value='all'; document.getElementById('filterRoaster').value='all'; document.getElementById('filterMethod').value='all'; document.getElementById('filterWeight').value=''; document.getElementById('filterNotes').value=''; renderBrews(); });
         ['filterCoffeeName','filterRoaster','filterMethod','filterWeight','filterNotes'].forEach(id => { document.getElementById(id).addEventListener('input', renderBrews); document.getElementById(id).addEventListener('change', renderBrews); });
@@ -1091,29 +1414,29 @@
 
             filtered.forEach(l => {
                 const c = coffees.find(x => x.id === l.coffeeId) || {name:'Neznámá',roaster:'-'};
-                const bVal = l.bitter || 5, aVal = l.acid || 5, sVal = l.sweet || 5, bdVal = l.body || 5;
+                const bVal = l.bitter ?? 5, aVal = l.acid ?? 5, sVal = l.sweet ?? 5, bdVal = l.body ?? 5, sat = l.satisfaction ?? 50;
                 const profile = analyzeFlavorProfile(bVal, aVal, sVal, bdVal);
                 
                 list.innerHTML += `
-                <div class="bg-white p-4 rounded-xl shadow-sm relative" style="border-left: 5px solid hsl(${(l.satisfaction||50)/100*120},80%,45%)">
+                <div class="bg-white p-4 rounded-xl shadow-sm relative" style="border-left: 5px solid hsl(${sat/100*120},80%,45%)">
                     <div class="flex justify-between items-start mb-2">
-                        <div class="w-2/3"><div class="font-bold text-lg text-slate-800 truncate">${c.name}</div><div class="text-xs text-slate-500 truncate">${c.roaster}</div></div>
-                        <div class="flex flex-col items-end gap-1"><span class="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded">${l.method}</span><span class="${profile.style} border text-[10px] font-bold px-2 py-0.5 rounded shadow-sm whitespace-nowrap">${profile.icon} ${profile.name}</span></div>
+                        <div class="w-2/3"><div class="font-bold text-lg text-slate-800 truncate">${escapeHtml(c.name)}</div><div class="text-xs text-slate-500 truncate">${escapeHtml(c.roaster)}</div></div>
+                        <div class="flex flex-col items-end gap-1"><span class="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded">${escapeHtml(l.method)}</span><span class="${profile.style} border text-[10px] font-bold px-2 py-0.5 rounded shadow-sm whitespace-nowrap">${profile.icon} ${profile.name}</span></div>
                     </div>
                     <div class="text-slate-600 text-sm mt-3 grid grid-cols-2 gap-y-1 bg-slate-50 p-2 rounded">
                         <div><strong>IN:</strong> ${l.doseIn} g</div><div><strong>OUT:</strong> ${(l.doseIn*l.ratio).toFixed(1)} g</div>
-                        <div><strong>Čas:</strong> ${l.time}</div><div><strong>Poměr:</strong> 1:${l.ratio}</div>
+                        <div><strong>Čas:</strong> ${escapeHtml(l.time)}</div><div><strong>Poměr:</strong> 1:${l.ratio}</div>
                     </div>
                     <div class="mt-3 bg-slate-50 p-2 rounded border border-slate-100 flex items-center justify-between">
                         <div class="w-1/2"><div class="text-[10px] font-bold text-slate-500 uppercase mb-1">Chuťový Profil</div></div>
                         <div class="w-1/2 flex justify-end">${generateRadarChart(bVal, aVal, sVal, bdVal)}</div>
                     </div>
-                    ${l.notes ? `<div class="mt-2 text-sm text-slate-600 italic px-1">"${l.notes}"</div>` : ''}
+                    ${l.notes ? `<div class="mt-2 text-sm text-slate-600 italic px-1">"${escapeHtml(l.notes)}"</div>` : ''}
                     <div class="mt-4 flex justify-between items-center text-xs text-slate-400 border-t pt-2">
-                        <span>${l.date}</span>
+                        <span>${escapeHtml(l.date)}</span>
                         <div class="flex gap-2">
-                            <button onclick="openEditBrew(${l.id})" class="text-amber-600 font-semibold px-2 py-1 rounded bg-amber-50">✏️ Upravit</button>
-                            <button onclick="deleteBrew(${l.id})" class="text-rose-500 font-semibold px-2 py-1 rounded bg-rose-50">🗑️</button>
+                            <button onclick="openEditBrew(${Number(l.id)})" class="text-amber-600 font-semibold px-2 py-1 rounded bg-amber-50">✏️ Upravit</button>
+                            <button onclick="deleteBrew(${Number(l.id)})" class="text-rose-500 font-semibold px-2 py-1 rounded bg-rose-50">🗑️</button>
                         </div>
                     </div>
                 </div>`;
@@ -1121,23 +1444,14 @@
         }
 
         // --- DOMOVSKÁ STRÁNKA (FEED) ---
-        function parseCzechDate(dateString) {
-            if(!dateString) return 0;
-            const parts = dateString.split(' ');
-            if(parts.length < 4) return 0;
-            const d = parseInt(parts[0]); const m = parseInt(parts[1]) - 1; const y = parseInt(parts[2]);
-            const time = parts[3].split(':');
-            return new Date(y, m, d, time[0], time[1], time[2] || 0).getTime();
-        }
-
         function renderHomeFeed() {
             const feed = document.getElementById('homeRecentFeed'); feed.innerHTML = '';
             let allLogs = brews.map(b => {
                 const c = coffees.find(x => x.id === b.coffeeId) || {name:'Neznámá káva',roaster:''};
-                return { ...b, sortDate: parseCzechDate(b.date), title: c.name, subtitle: c.roaster, isConsumed: false };
+                return { ...b, sortDate: parseCzechDate(b.date, b.timestamp || b.id), title: c.name, subtitle: c.roaster, isConsumed: false };
             });
             let allConsumed = consumed.map(c => {
-                return { ...c, sortDate: parseCzechDate(c.date), title: c.type, subtitle: c.location, isConsumed: true };
+                return { ...c, sortDate: parseCzechDate(c.date, c.timestamp || c.id), title: c.type, subtitle: c.location, isConsumed: true };
             });
 
             let combined = [...allLogs, ...allConsumed].sort((a, b) => b.sortDate - a.sortDate).slice(0, 3);
@@ -1147,19 +1461,20 @@
             combined.forEach(l => {
                 const icon = l.isConsumed ? '🥤' : '☕';
                 const styleClass = l.isConsumed ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-800';
+                const sat = l.satisfaction ?? 50;
                 
                 feed.innerHTML += `
                 <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex justify-between items-center cursor-pointer hover:shadow" onclick="switchView('archive'); if('${l.isConsumed}' === 'true'){ switchArchiveTab('consumed'); } else { switchArchiveTab('brews'); }">
                     <div class="flex items-center space-x-3 w-3/4">
                         <div class="${styleClass} w-10 h-10 rounded-full flex items-center justify-center text-lg shrink-0">${icon}</div>
                         <div class="truncate w-full">
-                            <div class="font-bold text-slate-800 text-sm truncate w-full">${l.title}</div>
-                            <div class="text-[10px] text-slate-500 truncate w-full">${l.subtitle}</div>
+                            <div class="font-bold text-slate-800 text-sm truncate w-full">${escapeHtml(l.title)}</div>
+                            <div class="text-[10px] text-slate-500 truncate w-full">${escapeHtml(l.subtitle)}</div>
                         </div>
                     </div>
                     <div class="text-right shrink-0 w-1/4">
-                        <div class="text-[10px] text-slate-400 mb-1 whitespace-nowrap">${l.date.split(' ').slice(0, 3).join(' ')}</div>
-                        <div class="text-xs font-bold ${l.satisfaction >= 70 ? 'text-emerald-600' : (l.satisfaction <= 30 ? 'text-rose-600' : 'text-amber-600')}">${l.satisfaction}%</div>
+                        <div class="text-[10px] text-slate-400 mb-1 whitespace-nowrap">${escapeHtml(formatShortDate(l.date, l.timestamp || l.id))}</div>
+                        <div class="text-xs font-bold ${sat >= 70 ? 'text-emerald-600' : (sat <= 30 ? 'text-rose-600' : 'text-amber-600')}">${sat}%</div>
                     </div>
                 </div>`;
             });
@@ -1199,7 +1514,7 @@
                                     if (place) parts.push(place); if (road) parts.push(road); if (city) parts.push(city);
                                     input.value = parts.length > 0 ? parts.join(', ') : data.display_name;
                                 }
-                            });
+                            }).catch(() => {});
                     });
                 } else {
                     formMap.setView([lat, lon], 16);
@@ -1233,9 +1548,11 @@
         });
 
         document.getElementById('saveConsumedBtn').addEventListener('click', () => {
+            const now = Date.now();
             const consData = {
-                id: Date.now(),
-                date: new Date().toLocaleString('cs-CZ'),
+                id: now,
+                timestamp: now,
+                date: new Date(now).toLocaleString('cs-CZ'),
                 type: document.getElementById('consumedType').value,
                 location: document.getElementById('consumedLocation').value || 'Neznámé místo',
                 lat: consLat, lon: consLon,
@@ -1247,14 +1564,15 @@
                 notes: document.getElementById('consNotes').value,
                 visibility: document.getElementById('consVisibility').value
             };
+            if (consData.visibility !== 'private') {
+                const ref = db.ref('community_consumed').push();
+                consData.firebaseKey = ref.key;
+                ref.set({ ...consData, authorUid: currentUid, authorName: getCurrentUser() })
+                    .then(() => clearDbError())
+                    .catch(err => handleDbError('Sdílení kávy venku', err));
+            }
             consumed.unshift(consData);
             saveDb('consumed');
-            if (consData.visibility !== 'private') {
-                const ref = db.ref('community_consumed').push({ ...consData, authorUid: currentUid, authorName: getCurrentUser() });
-                consData.firebaseKey = ref.key;
-                consumed[0].firebaseKey = ref.key;
-                saveDb('consumed');
-            }
             document.getElementById('consumedLocation').value = '';
             document.getElementById('consNotes').value = '';
             document.getElementById('consSatisfaction').value = 50; document.getElementById('consEmoji').innerText = '😐'; document.getElementById('consSatisfaction').style.accentColor = 'hsl(60, 80%, 45%)';
@@ -1300,28 +1618,29 @@
         }
 
         function renderConsumed() {
+            destroyArchiveMaps();
             const list = document.getElementById('consumedLogList'); list.innerHTML = '';
             if(!consumed.length) { list.innerHTML = '<div class="text-center text-slate-500 mt-8">Žádné záznamy o kávě z venku.</div>'; return; }
             consumed.forEach(l => {
-                const bVal = l.bitter || 5, aVal = l.acid || 5, sVal = l.sweet || 5, bdVal = l.body || 5;
+                const bVal = l.bitter ?? 5, aVal = l.acid ?? 5, sVal = l.sweet ?? 5, bdVal = l.body ?? 5, sat = l.satisfaction ?? 50;
                 const profile = analyzeFlavorProfile(bVal, aVal, sVal, bdVal);
                 list.innerHTML += `
-                <div class="bg-white p-4 rounded-xl shadow-sm relative" style="border-left: 5px solid hsl(${(l.satisfaction||50)/100*120},80%,45%)">
+                <div class="bg-white p-4 rounded-xl shadow-sm relative" style="border-left: 5px solid hsl(${sat/100*120},80%,45%)">
                     <div class="flex justify-between items-start mb-2">
-                        <div class="w-2/3"><div class="font-bold text-lg text-slate-800 truncate">${l.type}</div><div class="text-xs text-slate-500 truncate mt-1 text-blue-600"><span class="mr-1">📍</span>${l.location}</div></div>
+                        <div class="w-2/3"><div class="font-bold text-lg text-slate-800 truncate">${escapeHtml(l.type)}</div><div class="text-xs text-slate-500 truncate mt-1 text-blue-600"><span class="mr-1">📍</span>${escapeHtml(l.location)}</div></div>
                         <div class="flex flex-col items-end gap-1"><span class="${profile.style} border text-[10px] font-bold px-2 py-0.5 rounded shadow-sm whitespace-nowrap">${profile.icon} ${profile.name}</span></div>
                     </div>
-                    ${l.lat && l.lon ? `<button onclick="toggleMap(${l.id}, ${l.lat}, ${l.lon})" class="text-[10px] bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded text-slate-600 mb-2 font-semibold">Zobrazit na mapě</button><div id="archiveMap-${l.id}" class="w-full h-32 rounded mb-2 hidden z-0 relative border border-slate-200"></div>` : ''}
+                    ${l.lat && l.lon ? `<button onclick="toggleMap(${Number(l.id)}, ${Number(l.lat)}, ${Number(l.lon)})" class="text-[10px] bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded text-slate-600 mb-2 font-semibold">Zobrazit na mapě</button><div id="archiveMap-${Number(l.id)}" class="w-full h-32 rounded mb-2 hidden z-0 relative border border-slate-200"></div>` : ''}
                     <div class="mt-3 bg-slate-50 p-2 rounded border border-slate-100 flex items-center justify-between">
                         <div class="w-1/2"><div class="text-[10px] font-bold text-slate-500 uppercase mb-1">Chuťový Profil</div></div>
                         <div class="w-1/2 flex justify-end">${generateRadarChart(bVal, aVal, sVal, bdVal)}</div>
                     </div>
-                    ${l.notes ? `<div class="mt-2 text-sm text-slate-600 italic px-1">"${l.notes}"</div>` : ''}
+                    ${l.notes ? `<div class="mt-2 text-sm text-slate-600 italic px-1">"${escapeHtml(l.notes)}"</div>` : ''}
                     <div class="mt-4 flex justify-between items-center text-xs text-slate-400 border-t pt-2">
-                        <span>${l.date}</span>
+                        <span>${escapeHtml(l.date)}</span>
                         <div class="flex gap-2">
-                            <button onclick="openEditConsumed(${l.id})" class="text-blue-600 font-semibold px-2 py-1 rounded bg-blue-50">✏️ Upravit</button>
-                            <button onclick="deleteConsumed(${l.id})" class="text-rose-500 font-semibold px-2 py-1 rounded bg-rose-50">🗑️</button>
+                            <button onclick="openEditConsumed(${Number(l.id)})" class="text-blue-600 font-semibold px-2 py-1 rounded bg-blue-50">✏️ Upravit</button>
+                            <button onclick="deleteConsumed(${Number(l.id)})" class="text-rose-500 font-semibold px-2 py-1 rounded bg-rose-50">🗑️</button>
                         </div>
                     </div>
                 </div>`;
@@ -1333,11 +1652,11 @@
             document.getElementById('econsId').value = c.id;
             document.getElementById('econsType').value = c.type || '';
             document.getElementById('econsLocation').value = c.location || '';
-            document.getElementById('econsBitter').value = c.bitter || 5;
-            document.getElementById('econsAcid').value = c.acid || 5;
-            document.getElementById('econsSweet').value = c.sweet || 5;
-            document.getElementById('econsBody').value = c.body || 5;
-            document.getElementById('econsSatisfaction').value = c.satisfaction || 50;
+            document.getElementById('econsBitter').value = c.bitter ?? 5;
+            document.getElementById('econsAcid').value = c.acid ?? 5;
+            document.getElementById('econsSweet').value = c.sweet ?? 5;
+            document.getElementById('econsBody').value = c.body ?? 5;
+            document.getElementById('econsSatisfaction').value = c.satisfaction ?? 50;
             document.getElementById('econsNotes').value = c.notes || '';
             document.getElementById('editConsumedModal').classList.replace('modal-hidden', 'modal-visible');
         }
@@ -1357,7 +1676,7 @@
                 // Sync to community if a firebaseKey exists
                 if(consumed[idx].firebaseKey) {
                     const upd = { type: consumed[idx].type, location: consumed[idx].location, bitter: consumed[idx].bitter, acid: consumed[idx].acid, sweet: consumed[idx].sweet, body: consumed[idx].body, satisfaction: consumed[idx].satisfaction, notes: consumed[idx].notes };
-                    db.ref('community_consumed/' + consumed[idx].firebaseKey).update(upd);
+                    db.ref('community_consumed/' + consumed[idx].firebaseKey).update(upd).catch(err => handleDbError('Aktualizace komunitního záznamu', err));
                 }
                 saveDb('consumed');
                 document.getElementById('editConsumedModal').classList.replace('modal-visible', 'modal-hidden');
@@ -1369,10 +1688,13 @@
             if(!confirm('Smazat tento záznam?')) return;
             const idx = consumed.findIndex(c => c.id === id);
             if(idx > -1) {
-                if(consumed[idx].firebaseKey) db.ref('community_consumed/' + consumed[idx].firebaseKey).remove();
+                if(consumed[idx].firebaseKey) {
+                    db.ref('community_consumed/' + consumed[idx].firebaseKey).remove().catch(err => handleDbError('Smazání z komunity', err));
+                    db.ref('community_likes/' + consumed[idx].firebaseKey).remove().catch(() => {});
+                }
                 consumed.splice(idx, 1);
                 saveDb('consumed');
-                renderConsumed();
+                renderConsumed(); renderHomeFeed(); renderHomeStats();
             }
         }
 
@@ -1380,9 +1702,9 @@
             if(!currentUid) return;
             const ref = db.ref('community_likes/' + fbKey + '/' + currentUid);
             ref.once('value').then(snap => {
-                if(snap.exists()) ref.remove();
-                else ref.set(true);
-            });
+                if(snap.exists()) return ref.remove();
+                return ref.set(true);
+            }).catch(err => handleDbError('Hodnocení příspěvku', err));
         }
 
         // --- STATISTIKY ---
@@ -1391,8 +1713,8 @@
             const now = new Date();
             const weekAgo = now.getTime() - 7 * 24 * 60 * 60 * 1000;
 
-            const brewsThisWeek = brews.filter(b => parseCzechDate(b.date) >= weekAgo).length;
-            const consumedThisWeek = consumed.filter(c => parseCzechDate(c.date) >= weekAgo).length;
+            const brewsThisWeek = brews.filter(b => parseCzechDate(b.date, b.timestamp || b.id) >= weekAgo).length;
+            const consumedThisWeek = consumed.filter(c => parseCzechDate(c.date, c.timestamp || c.id) >= weekAgo).length;
             const totalAll = brews.length + consumed.length;
 
             // Nejčastější metoda
@@ -1434,8 +1756,8 @@
                         <div class="text-[10px] text-slate-500 font-bold uppercase">Záznamů celkem</div>
                     </div>
                 </div>
-                ${topMethod ? `<div class="mt-3 text-xs text-slate-500">☕ Oblíbená metoda: <strong class="text-slate-700">${topMethod}</strong></div>` : ''}
-                ${topCoffee ? `<div class="text-xs text-slate-500 mt-1">🫘 Nejčastější káva: <strong class="text-slate-700">${topCoffee}</strong></div>` : ''}
+                ${topMethod ? `<div class="mt-3 text-xs text-slate-500">☕ Oblíbená metoda: <strong class="text-slate-700">${escapeHtml(topMethod)}</strong></div>` : ''}
+                ${topCoffee ? `<div class="text-xs text-slate-500 mt-1">🫘 Nejčastější káva: <strong class="text-slate-700">${escapeHtml(topCoffee)}</strong></div>` : ''}
             `;
         }
 
