@@ -1,18 +1,37 @@
-const CACHE_NAME = 'kavovy-denik-v2';
+const CACHE_NAME = 'kavovy-denik-v3';
 const STATIC_ASSETS = [
   './index.html',
+  './styles.css',
   './manifest.json',
+  './js/core.js',
+  './js/prep.js',
+  './js/beans.js',
+  './js/archive.js',
+  './js/community.js',
   'https://cdn.tailwindcss.com',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
-  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
 ];
 
-// Install: cache critical assets
+const LOCAL_PRECACHE = [
+  './index.html',
+  './styles.css',
+  './manifest.json',
+  './js/core.js',
+  './js/prep.js',
+  './js/beans.js',
+  './js/archive.js',
+  './js/community.js'
+];
+
+// Install: cache critical app shell assets
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => {
-      return cache.addAll(['./index.html']).catch(() => {});
+      return Promise.all(
+        LOCAL_PRECACHE.map(url => cache.add(url).catch(() => {}))
+      );
     })
   );
 });
@@ -46,7 +65,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Network-first for same-origin requests so updated index.html loads immediately
+  // Network-first for same-origin requests so updated files load immediately
   if (url.origin === self.location.origin) {
     event.respondWith(
       fetch(event.request)

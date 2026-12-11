@@ -3,32 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kávový Deník 12.0</title>
-    <link rel="manifest" href="manifest.json">
+    <title>Kávový Deník 13.0</title>
+    <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#92400e">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Kávový Deník">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class' };</script>
+    <link rel="stylesheet" href="./styles.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-database-compat.js"></script>
-    <style>
-        #mobileMenu { transition: transform 0.3s ease-in-out; }
-        .menu-hidden { transform: translateX(-100%); }
-        .menu-visible { transform: translateX(0); }
-        .modal-transition { transition: opacity 0.2s ease-in-out; }
-        .modal-hidden { opacity: 0; pointer-events: none; }
-        .modal-visible { opacity: 1; pointer-events: auto; }
-        input[type=range] { width: 100%; }
-        .filter-content { transition: max-height 0.3s ease-in-out, opacity 0.3s ease-in-out; max-height: 0; opacity: 0; overflow: hidden; }
-        .filter-expanded { max-height: 500px; opacity: 1; margin-top: 1rem; }
-    </style>
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-20">
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-24">
 
+    <div id="toastContainer" class="fixed top-16 right-4 left-4 sm:left-auto z-[70] flex flex-col items-center sm:items-end gap-2 pointer-events-none"></div>
+
+    <!-- LOGIN -->
     <div id="viewLogin" class="fixed inset-0 bg-slate-800 z-[60] flex items-center justify-center">
         <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-sm mx-4">
             <div class="text-center mb-8">
@@ -36,7 +30,7 @@
                     <img src="Kávový Deníček Coffee Journal Logo.png" alt="Logo Kávového Deníku" class="w-28 h-28 object-contain drop-shadow-md rounded-2xl">
                 </div>
                 <h1 class="text-2xl font-bold text-amber-800">Kávový Deník</h1>
-                <p class="text-xs text-slate-500 mt-2">v12.0 • Komunita a Pražírny</p>
+                <p class="text-xs text-slate-500 mt-2">v13.0 • Barista &amp; Komunita</p>
             </div>
             <div class="space-y-5">
                 <div id="nicknameContainer" class="hidden">
@@ -52,32 +46,36 @@
                     <input type="password" id="loginPassword" placeholder="••••••••" class="w-full border-gray-300 border rounded-lg p-3 bg-slate-50 outline-none focus:border-amber-500 font-semibold text-amber-900">
                 </div>
                 <div class="space-y-2 mt-2">
-                    <button id="loginBtn" class="w-full bg-amber-600 text-white font-bold py-3 rounded-lg shadow-lg hover:bg-amber-700 transition">Přihlásit se</button>
-                    <button id="registerBtn" class="w-full bg-slate-100 text-slate-700 font-bold py-3 rounded-lg shadow-sm hover:bg-slate-200 transition">Založit účet</button>
-                    <button id="cancelRegisterBtn" class="hidden w-full bg-slate-100 text-slate-600 font-bold py-2.5 rounded-lg hover:bg-slate-200 transition text-sm">Zpět na přihlášení</button>
+                    <button id="loginBtn" type="button" class="w-full bg-amber-600 text-white font-bold py-3 rounded-lg shadow-lg hover:bg-amber-700 transition">Přihlásit se</button>
+                    <button id="registerBtn" type="button" class="w-full bg-slate-100 text-slate-700 font-bold py-3 rounded-lg shadow-sm hover:bg-slate-200 transition">Založit účet</button>
+                    <button id="cancelRegisterBtn" type="button" class="hidden w-full bg-slate-100 text-slate-600 font-bold py-2.5 rounded-lg hover:bg-slate-200 transition text-sm">Zpět na přihlášení</button>
                     <button id="resetPasswordBtn" type="button" class="w-full text-xs text-amber-700 hover:underline pt-1">Zapomenuté heslo?</button>
                 </div>
             </div>
         </div>
     </div>
 
+    <!-- APP SHELL -->
     <div id="appContainer" class="hidden">
-        <header class="bg-amber-800 text-white p-4 flex items-center shadow-md relative z-20 sticky top-0">
-            <button id="menuBtn" class="focus:outline-none mr-4">
-                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        <header class="bg-amber-800 text-white p-4 flex items-center gap-2 shadow-md relative z-20 sticky top-0">
+            <button id="menuBtn" type="button" class="focus:outline-none mr-2" aria-label="Menu">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
             </button>
-            <h1 id="headerTitle" class="text-xl font-bold">Příprava kávy</h1>
-            <span id="dbStatusBadge" class="ml-auto text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-900/50 text-amber-100">Připojuji…</span>
+            <h1 id="headerTitle" class="text-xl font-bold truncate">Kávový Deník</h1>
+            <div class="ml-auto flex items-center gap-2 shrink-0">
+                <span id="dbStatusBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-900/50 text-amber-100">Připojuji…</span>
+                <button id="darkModeBtn" type="button" onclick="KD.toggleDarkMode()" class="w-8 h-8 rounded-full bg-amber-900/50 hover:bg-amber-900 flex items-center justify-center text-sm transition" title="Přepnout režim">🌙</button>
+            </div>
         </header>
 
         <div id="emailWarningBanner" class="hidden bg-rose-600 text-white text-xs font-bold text-center p-2 z-10 relative">
-            Váš e-mail není ověřený. <button id="resendEmailBtn" class="underline ml-1">Poslat odkaz znovu</button>
+            Váš e-mail není ověřený. <button id="resendEmailBtn" type="button" class="underline ml-1">Poslat odkaz znovu</button>
         </div>
 
         <div id="dbErrorBanner" class="hidden bg-amber-100 border-b border-amber-300 text-amber-950 text-xs p-3 z-10 relative">
             <div class="max-w-md mx-auto flex items-start justify-between gap-2">
                 <div id="dbErrorText" class="leading-relaxed"></div>
-                <button onclick="retryDbConnection()" class="shrink-0 bg-amber-700 hover:bg-amber-800 text-white font-bold px-2.5 py-1 rounded">Zkusit znovu</button>
+                <button type="button" onclick="KD.retryDbConnection()" class="shrink-0 bg-amber-700 hover:bg-amber-800 text-white font-bold px-2.5 py-1 rounded">Zkusit znovu</button>
             </div>
         </div>
 
@@ -85,22 +83,22 @@
             <div>
                 <img src="Kávový Deníček Coffee Journal Logo.png" alt="Logo" class="w-20 mx-auto mb-6 rounded-xl drop-shadow-sm">
                 <ul class="space-y-4">
-                <li><button onclick="switchView('home')" class="w-full text-left text-lg font-semibold text-slate-700 hover:text-amber-600 border-b pb-2">🏠 Domů</button></li>
-                <li><button onclick="switchView('prep')" class="w-full text-left text-lg font-semibold text-slate-700 hover:text-amber-600 border-b pb-2">☕ Nová příprava</button></li>
-                <li><button onclick="switchView('coffees')" class="w-full text-left text-lg font-semibold text-slate-700 hover:text-amber-600 border-b pb-2">📦 Moje Kávy</button></li>
-                <li><button onclick="switchView('roasters')" class="w-full text-left text-lg font-semibold text-slate-700 hover:text-amber-600 border-b pb-2">🔥 Pražírny</button></li>
-                <li><button onclick="switchView('community')" class="w-full text-left text-lg font-semibold text-emerald-600 hover:text-emerald-700 border-b pb-2">🤝 Kávičkáři</button></li>
-                <li><button onclick="switchView('consumed')" class="w-full text-left text-lg font-semibold text-slate-700 hover:text-amber-600 border-b pb-2">🥤 Káva venku</button></li>
-                <li><button onclick="switchView('archive')" class="w-full text-left text-lg font-semibold text-slate-700 hover:text-amber-600 border-b pb-2">🗄️ Archiv extrakcí</button></li>
-            </ul>
+                    <li><button type="button" onclick="KD.switchView('home')" class="w-full text-left text-lg font-semibold text-slate-700 hover:text-amber-600 border-b pb-2">🏠 Domů</button></li>
+                    <li><button type="button" onclick="KD.switchView('prep')" class="w-full text-left text-lg font-semibold text-slate-700 hover:text-amber-600 border-b pb-2">☕ Nová příprava</button></li>
+                    <li><button type="button" onclick="KD.switchView('coffees')" class="w-full text-left text-lg font-semibold text-slate-700 hover:text-amber-600 border-b pb-2">📦 Moje Kávy</button></li>
+                    <li><button type="button" onclick="KD.switchView('roasters')" class="w-full text-left text-lg font-semibold text-slate-700 hover:text-amber-600 border-b pb-2">🔥 Pražírny</button></li>
+                    <li><button type="button" onclick="KD.switchView('community')" class="w-full text-left text-lg font-semibold text-emerald-600 hover:text-emerald-700 border-b pb-2">🤝 Kávičkáři</button></li>
+                    <li><button type="button" onclick="KD.switchView('consumed')" class="w-full text-left text-lg font-semibold text-slate-700 hover:text-amber-600 border-b pb-2">🥤 Káva venku</button></li>
+                    <li><button type="button" onclick="KD.switchView('archive')" class="w-full text-left text-lg font-semibold text-slate-700 hover:text-amber-600 border-b pb-2">🗄️ Archiv extrakcí</button></li>
+                </ul>
             </div>
             <div class="mt-8 space-y-2">
                 <div class="text-xs text-center text-slate-400 font-bold mb-2" id="loggedUserName"></div>
                 <div class="flex space-x-2">
-                    <button onclick="openSettingsModal()" class="w-1/2 flex items-center justify-center space-x-2 text-slate-600 font-bold bg-slate-100 p-3 rounded-lg hover:bg-slate-200 transition" title="Nastavení profilu">
+                    <button type="button" onclick="KD.openSettingsModal()" class="w-1/2 flex items-center justify-center space-x-1 text-slate-600 font-bold bg-slate-100 p-3 rounded-lg hover:bg-slate-200 transition text-sm" title="Nastavení profilu">
                         <span>⚙️ Nastavení</span>
                     </button>
-                    <button id="logoutBtn" class="w-1/2 flex items-center justify-center space-x-2 text-rose-600 font-bold bg-rose-50 p-3 rounded-lg hover:bg-rose-100 transition" title="Odhlásit se">
+                    <button id="logoutBtn" type="button" class="w-1/2 flex items-center justify-center space-x-1 text-rose-600 font-bold bg-rose-50 p-3 rounded-lg hover:bg-rose-100 transition text-sm" title="Odhlásit se">
                         <span>🚪 Odejít</span>
                     </button>
                 </div>
@@ -109,33 +107,41 @@
         <div id="menuOverlay" class="fixed inset-0 bg-black bg-opacity-50 z-30 hidden"></div>
 
         <main class="p-4 max-w-md mx-auto mt-2">
-            
+
+            <!-- HOME -->
             <div id="viewHome" class="block">
                 <div class="mb-6 mt-2">
                     <h2 class="text-2xl font-bold text-slate-800">Vítej zpátky, <span id="homeUserName" class="text-amber-700"></span>! 👋</h2>
                     <p class="text-sm text-slate-500 mt-1">Co si dáme dnes dobrého?</p>
                 </div>
-                
-                <div class="grid grid-cols-2 gap-4 mb-8">
-                    <button onclick="switchView('prep')" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center justify-center hover:shadow-md hover:border-amber-200 transition">
+
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                    <button type="button" onclick="KD.switchView('prep')" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center justify-center hover:shadow-md hover:border-amber-200 transition">
                         <span class="text-4xl mb-2">☕</span>
                         <span class="font-bold text-slate-700 text-sm">Nová příprava</span>
                     </button>
-                    <button onclick="switchView('consumed')" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center justify-center hover:shadow-md hover:border-blue-200 transition">
+                    <button type="button" onclick="KD.switchView('consumed')" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center justify-center hover:shadow-md hover:border-blue-200 transition">
                         <span class="text-4xl mb-2">🥤</span>
                         <span class="font-bold text-slate-700 text-sm text-center">Káva venku</span>
                     </button>
-                    <button onclick="switchView('roasters')" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center justify-center hover:shadow-md hover:border-emerald-200 transition">
+                    <button type="button" onclick="KD.switchView('roasters')" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center justify-center hover:shadow-md hover:border-emerald-200 transition">
                         <span class="text-4xl mb-2">🏭</span>
                         <span class="font-bold text-slate-700 text-sm text-center">Nová pražírna</span>
                     </button>
-                    <button onclick="switchView('coffees')" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center justify-center hover:shadow-md hover:border-violet-200 transition">
+                    <button type="button" onclick="KD.switchView('coffees')" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center justify-center hover:shadow-md hover:border-violet-200 transition">
                         <span class="text-4xl mb-2">🫘</span>
                         <span class="font-bold text-slate-700 text-sm text-center">Nový druh kávy</span>
                     </button>
                 </div>
 
-                <div id="homeStats" class="mb-6 bg-white rounded-2xl shadow-sm border border-slate-100 p-4"></div>
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 mb-6">
+                    <div id="homeStatsPeriod" class="flex bg-slate-100 rounded-lg p-1 mb-3">
+                        <button id="statsPeriodWeek" type="button" class="w-1/3 py-1.5 text-xs font-bold rounded-md bg-white shadow text-amber-700">Týden</button>
+                        <button id="statsPeriodMonth" type="button" class="w-1/3 py-1.5 text-xs font-bold rounded-md text-slate-500">Měsíc</button>
+                        <button id="statsPeriodAll" type="button" class="w-1/3 py-1.5 text-xs font-bold rounded-md text-slate-500">Celkem</button>
+                    </div>
+                    <div id="homeStats"></div>
+                </div>
 
                 <div class="mb-4">
                     <h3 class="text-lg font-bold text-slate-700 mb-3">Poslední záznamy</h3>
@@ -143,62 +149,108 @@
                 </div>
             </div>
 
+            <!-- COMMUNITY -->
             <div id="viewCommunity" class="hidden">
                 <div class="flex mb-4 bg-slate-200 rounded-lg p-1">
-                    <button id="tabCommPublic" onclick="switchCommTab('public')" class="w-1/3 text-center py-2 text-sm font-bold rounded-md bg-white shadow text-emerald-700">Veřejné</button>
-                    <button id="tabCommFriends" onclick="switchCommTab('friends')" class="w-1/3 text-center py-2 text-sm font-bold rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-300">Sledovaní</button>
-                    <button id="tabCommSearch" onclick="switchCommTab('search')" class="w-1/3 text-center py-2 text-sm font-bold rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-300">Hledat</button>
+                    <button id="tabCommPublic" type="button" onclick="KD.switchCommTab?.('public')" class="w-1/3 text-center py-2 text-sm font-bold rounded-md bg-white shadow text-emerald-700">Veřejné</button>
+                    <button id="tabCommFriends" type="button" onclick="KD.switchCommTab?.('friends')" class="w-1/3 text-center py-2 text-sm font-bold rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-300">Sledovaní</button>
+                    <button id="tabCommSearch" type="button" onclick="KD.switchCommTab?.('search')" class="w-1/3 text-center py-2 text-sm font-bold rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-300">Hledat</button>
                 </div>
                 <div id="commPublicSection" class="space-y-4"></div>
                 <div id="commFriendsSection" class="hidden space-y-4"></div>
                 <div id="commSearchSection" class="hidden">
                     <div class="bg-white rounded-xl shadow-md p-4 mb-4">
-                        <input type="text" id="commSearchInput" placeholder="Hledat uživatele podle jména..." class="w-full border rounded-lg p-2 text-sm" onkeyup="renderCommunitySearch()">
+                        <input type="text" id="commSearchInput" placeholder="Hledat uživatele podle jména..." class="w-full border rounded-lg p-2 text-sm" onkeyup="KD.renderCommunitySearch?.()">
                     </div>
                     <div id="commSearchResults" class="space-y-2"></div>
                 </div>
             </div>
 
+            <!-- PREP -->
             <div id="viewPrep" class="hidden">
                 <div class="bg-white rounded-xl shadow-md p-6 mb-6">
                     <h2 class="text-lg font-bold mb-4 border-b pb-2 text-slate-700">Parametry receptu</h2>
                     <div class="space-y-4">
                         <div>
                             <label class="text-xs text-slate-500 block mb-1">Výběr zrna</label>
-                            <select id="coffeeSelect" class="w-full border-gray-300 border rounded-lg p-2 font-semibold"></select>
+                            <select id="coffeeSelect" class="w-full border-gray-300 border rounded-lg p-2 font-semibold bg-white"></select>
                         </div>
                         <div>
                             <label class="text-xs text-slate-500 block mb-1">Metoda přípravy</label>
-                            <select id="brewMethod" class="w-full border-gray-300 border rounded-lg p-2 bg-white"></select>
+                            <div class="flex gap-2">
+                                <select id="brewMethod" class="w-full border-gray-300 border rounded-lg p-2 bg-white"></select>
+                                <button id="addCustomMethodBtn" type="button" class="shrink-0 bg-amber-100 text-amber-800 hover:bg-amber-200 font-bold px-3 py-2 rounded-lg text-sm" title="Přidat vlastní metodu">+ Metoda</button>
+                            </div>
                         </div>
-                        
+
                         <div id="methodInfoBox" class="bg-blue-50 border border-blue-100 p-3 rounded-lg text-sm text-blue-800 hidden">
                             <div class="font-bold mb-1">💡 Doporučené mletí: <span id="methodGrind" class="font-normal"></span></div>
                             <div class="text-xs opacity-90 italic" id="methodNotes"></div>
                         </div>
 
                         <div class="flex space-x-3">
-                            <div class="w-1/2"><label class="text-xs text-slate-500">IN (g)</label><input type="number" step="0.1" id="doseIn" value="15" class="w-full border rounded-lg p-2"></div>
-                            <div class="w-1/2"><label class="text-xs text-slate-500">Poměr (1:X)</label><input type="number" step="0.1" id="ratio" value="16.6" class="w-full border rounded-lg p-2"></div>
+                            <div class="w-1/2">
+                                <label class="text-xs text-slate-500 block mb-1">IN (g)</label>
+                                <input type="number" step="0.1" id="doseIn" value="15" class="w-full border rounded-lg p-2">
+                            </div>
+                            <div class="w-1/2">
+                                <label class="text-xs text-slate-500 block mb-1">Poměr (1:X)</label>
+                                <input type="number" step="0.1" id="ratio" value="16.6" class="w-full border rounded-lg p-2">
+                            </div>
                         </div>
+
                         <div class="bg-amber-50 p-3 rounded-lg text-center border border-amber-200">
-                            <span class="text-sm text-slate-500">Cílová hmotnost OUT:</span><br><span id="targetWeightDisplay" class="text-xl font-bold text-amber-800">249.0 g</span>
+                            <span class="text-sm text-slate-500">Cílová hmotnost OUT:</span><br>
+                            <span id="targetWeightDisplay" class="text-xl font-bold text-amber-800">249.0 g</span>
                         </div>
-                        <div><label class="text-xs text-slate-500">Cílový čas (s)</label><input type="number" id="targetTime" value="210" class="w-full border rounded-lg p-2"></div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-xs text-slate-500 block mb-1">Cílový čas (s)</label>
+                                <input type="number" id="targetTime" value="210" class="w-full border rounded-lg p-2">
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500 block mb-1">Teplota vody (°C)</label>
+                                <input type="number" id="prepTemp" value="93" min="60" max="100" class="w-full border rounded-lg p-2">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-xs text-slate-500 block mb-1">Mletí (kliky / stupeň)</label>
+                                <input type="text" id="prepGrind" placeholder="např. 22 kliků" class="w-full border rounded-lg p-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500 block mb-1">Skutečný výstup OUT (g)</label>
+                                <input type="number" step="0.1" id="prepActualOut" placeholder="volitelné" class="w-full border rounded-lg p-2 text-sm">
+                            </div>
+                        </div>
                     </div>
+                </div>
+
+                <div id="pourOverGuideBox" class="bg-white rounded-xl shadow-md p-5 mb-6 hidden">
+                    <div class="flex justify-between items-center mb-3 border-b pb-2">
+                        <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wide">⏱️ Průvodce nálevy</h3>
+                        <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+                            <input type="checkbox" id="pourOverSoundToggle" checked class="accent-amber-600">
+                            <span>🔔 Zvuk</span>
+                        </label>
+                    </div>
+                    <div id="pourOverStepsList" class="space-y-2"></div>
                 </div>
 
                 <div class="bg-white rounded-xl shadow-md p-6 mb-6 text-center">
                     <div id="display" class="text-5xl font-mono mb-4 text-slate-700">00:00.0</div>
                     <div class="flex justify-center space-x-3">
-                        <button id="startBtn" class="bg-emerald-600 text-white px-5 py-2 rounded-lg">Start</button>
-                        <button id="stopBtn" class="bg-rose-600 text-white px-5 py-2 rounded-lg">Stop</button>
-                        <button id="resetBtn" class="bg-slate-500 text-white px-5 py-2 rounded-lg">Reset</button>
+                        <button id="startBtn" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-lg font-semibold transition">Start</button>
+                        <button id="stopBtn" type="button" class="bg-rose-600 hover:bg-rose-700 text-white px-5 py-2 rounded-lg font-semibold transition">Stop</button>
+                        <button id="resetBtn" type="button" class="bg-slate-500 hover:bg-slate-600 text-white px-5 py-2 rounded-lg font-semibold transition">Reset</button>
                     </div>
                 </div>
-                <button id="triggerModalBtn" class="w-full bg-amber-600 text-white font-bold py-3 rounded-lg">Dokončit a Hodnotit</button>
+                <button id="triggerModalBtn" type="button" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-lg shadow-lg transition">Dokončit a Hodnotit</button>
             </div>
 
+            <!-- COFFEES -->
             <div id="viewCoffees" class="hidden">
                 <div class="bg-white rounded-xl shadow-md p-6 mb-6">
                     <h2 class="text-lg font-bold mb-4 border-b pb-2 text-slate-700">Přidat nové zrno</h2>
@@ -211,38 +263,88 @@
                                 <option value="Brazílie">Brazílie</option>
                                 <option value="Keňa">Keňa</option>
                                 <option value="Kolumbie">Kolumbie</option>
+                                <option value="Kostarika">Kostarika</option>
+                                <option value="Guatemala">Guatemala</option>
                             </select>
                         </div>
-                        
+
                         <input type="text" id="newCoffeeName" placeholder="Název kávy" class="w-full border rounded-lg p-2">
                         <select id="newCoffeeRoaster" class="w-full border-gray-300 border rounded-lg p-2 bg-white">
                             <option value="" disabled selected>Vyberte pražírnu...</option>
                         </select>
-                        
-                        <div class="bg-slate-50 p-3 rounded-lg border text-sm space-y-1">
-                            <p class="text-xs font-bold text-slate-500 uppercase mb-2">Očekávaný profil zrna</p>
-                            <div class="flex"><span class="w-20">Hořkost</span><input type="range" id="cBitter" min="1" max="10" value="5" class="accent-slate-700"></div>
-                            <div class="flex"><span class="w-20">Acidita</span><input type="range" id="cAcid" min="1" max="10" value="5" class="accent-amber-500"></div>
-                            <div class="flex"><span class="w-20">Sladkost</span><input type="range" id="cSweet" min="1" max="10" value="5" class="accent-pink-500"></div>
-                            <div class="flex"><span class="w-20">Tělo</span><input type="range" id="cBody" min="1" max="10" value="5" class="accent-amber-800"></div>
+
+                        <div class="grid grid-cols-3 gap-2">
+                            <div>
+                                <label class="text-[11px] text-slate-500 block mb-1">Balení (g)</label>
+                                <input type="number" id="cWeight" placeholder="250" min="1" class="w-full border rounded-lg p-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="text-[11px] text-slate-500 block mb-1">Datum pražení</label>
+                                <input type="date" id="cRoastDate" class="w-full border rounded-lg p-2 text-xs">
+                            </div>
+                            <div>
+                                <label class="text-[11px] text-slate-500 block mb-1">Cena (Kč)</label>
+                                <input type="number" id="cPrice" placeholder="320" min="0" class="w-full border rounded-lg p-2 text-sm">
+                            </div>
                         </div>
+
+                        <div class="bg-slate-50 p-3 rounded-lg border text-sm space-y-2">
+                            <p class="text-xs font-bold text-slate-500 uppercase mb-1">Očekávaný profil zrna</p>
+                            <div>
+                                <div class="flex justify-between text-xs mb-0.5"><span>Hořkost</span><span id="valCBitter" class="font-bold">5</span></div>
+                                <input type="range" id="cBitter" min="1" max="10" value="5" class="accent-slate-700">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs mb-0.5"><span>Acidita</span><span id="valCAcid" class="font-bold">5</span></div>
+                                <input type="range" id="cAcid" min="1" max="10" value="5" class="accent-amber-500">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs mb-0.5"><span>Sladkost</span><span id="valCSweet" class="font-bold">5</span></div>
+                                <input type="range" id="cSweet" min="1" max="10" value="5" class="accent-pink-500">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs mb-0.5"><span>Tělo</span><span id="valCBody" class="font-bold">5</span></div>
+                                <input type="range" id="cBody" min="1" max="10" value="5" class="accent-amber-800">
+                            </div>
+                        </div>
+
                         <textarea id="cNotes" rows="2" placeholder="Typické tóny (např. ořechy, čokoláda...)" class="w-full border rounded-lg p-2 text-sm"></textarea>
-                        
-                        <button id="saveCoffeeBtn" class="w-full bg-slate-800 text-white font-bold py-2 rounded-lg">Uložit do číselníku</button>
+
+                        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                            <label class="text-xs font-bold text-slate-500 block mb-1">Fotka balíčku (volitelné)</label>
+                            <input type="file" id="cPhotoInput" accept="image/*" class="w-full text-xs text-slate-500">
+                            <img id="cPhotoPreview" src="" alt="Náhled kávy" class="hidden mt-2 w-full max-h-40 object-cover rounded-lg border">
+                        </div>
+
+                        <button id="saveCoffeeBtn" type="button" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-lg transition">Uložit do číselníku</button>
                     </div>
                 </div>
+
                 <h2 class="text-lg font-bold mb-3 text-slate-700">Uložená zrna</h2>
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3 mb-4 space-y-2">
+                    <input type="text" id="coffeeSearchInput" placeholder="Hledat kávu, pražírnu, tóny..." class="w-full border rounded-lg p-2 text-sm">
+                    <div class="flex gap-2">
+                        <select id="coffeeRoasterFilter" class="w-1/2 border rounded-lg p-2 text-xs bg-white">
+                            <option value="all">Všechny pražírny</option>
+                        </select>
+                        <select id="coffeeStatusFilter" class="w-1/2 border rounded-lg p-2 text-xs bg-white">
+                            <option value="active">Aktivní zásoby</option>
+                            <option value="finished">Dopité</option>
+                            <option value="all">Všechny kávy</option>
+                        </select>
+                    </div>
+                </div>
                 <div id="coffeeList" class="space-y-3"></div>
             </div>
 
+            <!-- ROASTERS -->
             <div id="viewRoasters" class="hidden">
-                
                 <div class="bg-white rounded-xl shadow-md p-6 mb-6">
                     <h2 class="text-lg font-bold mb-4 border-b pb-2 text-slate-700">Nová pražírna</h2>
                     <div class="space-y-3">
                         <input type="text" id="newRoasterName" placeholder="Název pražírny" class="w-full border rounded-lg p-2">
                         <input type="text" id="newRoasterLocation" placeholder="Město / Lokalita" class="w-full border rounded-lg p-2">
-                        <button id="saveRoasterBtn" class="w-full bg-amber-800 hover:bg-amber-900 text-white font-bold py-2 rounded-lg transition">Přidat do seznamu</button>
+                        <button id="saveRoasterBtn" type="button" class="w-full bg-amber-800 hover:bg-amber-900 text-white font-bold py-2 rounded-lg transition">Přidat do seznamu</button>
                     </div>
                 </div>
 
@@ -253,6 +355,7 @@
                 <div id="roasterList" class="space-y-3 pb-10"></div>
             </div>
 
+            <!-- CONSUMED -->
             <div id="viewConsumed" class="hidden">
                 <div class="bg-white rounded-xl shadow-md p-6 mb-6">
                     <h2 class="text-lg font-bold mb-4 border-b pb-2 text-slate-700">Rychlý záznam z kavárny</h2>
@@ -275,46 +378,72 @@
                             <label class="text-xs text-slate-500 block mb-1">Místo / Podnik</label>
                             <div class="flex space-x-2">
                                 <input type="text" id="consumedLocation" placeholder="Kde se nacházíte?" class="w-full border rounded-lg p-2 text-sm">
-                                <button id="btnFindLocation" class="bg-blue-100 text-blue-700 px-3 py-2 rounded-lg hover:bg-blue-200" title="Zjistit polohu">📍</button>
+                                <button id="btnFindLocation" type="button" class="bg-blue-100 text-blue-700 px-3 py-2 rounded-lg hover:bg-blue-200" title="Zjistit polohu">📍</button>
                             </div>
                             <div id="mapPreview" class="w-full h-40 rounded-lg mt-2 hidden z-0 relative border border-slate-200"></div>
                         </div>
+                        <div>
+                            <label class="text-xs text-slate-500 block mb-1">Cena (Kč, volitelné)</label>
+                            <input type="number" id="consPrice" placeholder="např. 85" min="0" class="w-full border rounded-lg p-2 text-sm">
+                        </div>
                         <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 mt-2 space-y-3">
                             <h3 class="text-sm font-bold text-slate-600 mb-2">Jak chutnala?</h3>
-                            <div class="flex flex-col"><div class="flex justify-between text-xs"><span>Hořkost</span></div><input type="range" id="consBitter" min="1" max="10" value="5" class="accent-slate-700"></div>
-                            <div class="flex flex-col"><div class="flex justify-between text-xs"><span>Acidita</span></div><input type="range" id="consAcid" min="1" max="10" value="5" class="accent-amber-500"></div>
-                            <div class="flex flex-col"><div class="flex justify-between text-xs"><span>Sladkost</span></div><input type="range" id="consSweet" min="1" max="10" value="5" class="accent-pink-500"></div>
-                            <div class="flex flex-col"><div class="flex justify-between text-xs"><span>Tělo</span></div><input type="range" id="consBody" min="1" max="10" value="5" class="accent-amber-800"></div>
+                            <div class="flex flex-col">
+                                <div class="flex justify-between text-xs"><span>Hořkost</span><span id="valConsBitter" class="font-bold">5</span></div>
+                                <input type="range" id="consBitter" min="1" max="10" value="5" class="accent-slate-700">
+                            </div>
+                            <div class="flex flex-col">
+                                <div class="flex justify-between text-xs"><span>Acidita</span><span id="valConsAcid" class="font-bold">5</span></div>
+                                <input type="range" id="consAcid" min="1" max="10" value="5" class="accent-amber-500">
+                            </div>
+                            <div class="flex flex-col">
+                                <div class="flex justify-between text-xs"><span>Sladkost</span><span id="valConsSweet" class="font-bold">5</span></div>
+                                <input type="range" id="consSweet" min="1" max="10" value="5" class="accent-pink-500">
+                            </div>
+                            <div class="flex flex-col">
+                                <div class="flex justify-between text-xs"><span>Tělo</span><span id="valConsBody" class="font-bold">5</span></div>
+                                <input type="range" id="consBody" min="1" max="10" value="5" class="accent-amber-800">
+                            </div>
                             <div class="mt-4 pt-4 border-t border-slate-200">
-                                <div class="flex justify-between items-center text-sm font-semibold text-slate-600 mb-2"><span>Celková spokojenost</span><span id="consEmoji" class="text-xl">😐</span></div>
+                                <div class="flex justify-between items-center text-sm font-semibold text-slate-600 mb-2">
+                                    <span>Celková spokojenost</span>
+                                    <span class="flex items-center gap-1.5"><span id="valConsSatisfaction" class="font-bold">50%</span><span id="consEmoji" class="text-xl">😐</span></span>
+                                </div>
                                 <input type="range" id="consSatisfaction" min="0" max="100" value="50" style="accent-color: hsl(60, 80%, 45%);">
                             </div>
                         </div>
                         <textarea id="consNotes" rows="2" placeholder="Zajímavosti, pražírna, typ zrna..." class="w-full border rounded-lg p-2 text-sm"></textarea>
-                        
+
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                            <label class="text-xs font-bold text-slate-600 block mb-1">Fotka kávy (volitelné)</label>
+                            <input type="file" id="consPhotoInput" accept="image/*" class="w-full text-xs text-slate-500">
+                            <img id="consPhotoPreview" src="" alt="Náhled kávy venku" class="hidden mt-2 w-full max-h-40 object-cover rounded-lg border">
+                        </div>
+
                         <div class="mt-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
                             <label class="text-xs font-bold text-slate-600 block mb-2">Sdílení</label>
-                            <select id="consVisibility" class="w-full border-gray-300 border rounded-lg p-2 text-sm">
+                            <select id="consVisibility" class="w-full border-gray-300 border rounded-lg p-2 text-sm bg-white">
                                 <option value="private">🔒 Soukromé (vidím jen já)</option>
                                 <option value="friends">👥 Sledovaní (vidí moji sledující)</option>
                                 <option value="public">🌍 Veřejné (vidí všichni)</option>
                             </select>
                         </div>
-                        
-                        <button id="saveConsumedBtn" class="w-full bg-amber-600 text-white font-bold py-3 rounded-lg shadow-lg">Uložit záznam</button>
+
+                        <button id="saveConsumedBtn" type="button" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-lg shadow-lg transition">Uložit záznam</button>
                     </div>
                 </div>
             </div>
 
+            <!-- ARCHIVE -->
             <div id="viewArchive" class="hidden">
                 <div class="flex mb-4 bg-slate-200 rounded-lg p-1">
-                    <button id="tabArchiveBrews" onclick="switchArchiveTab('brews')" class="w-1/2 text-center py-2 text-sm font-bold rounded-md bg-white shadow text-amber-700">Moje přípravy</button>
-                    <button id="tabArchiveConsumed" onclick="switchArchiveTab('consumed')" class="w-1/2 text-center py-2 text-sm font-bold rounded-md text-slate-500 hover:text-slate-700">Káva venku</button>
+                    <button id="tabArchiveBrews" type="button" onclick="KD.switchArchiveTab?.('brews')" class="w-1/2 text-center py-2 text-sm font-bold rounded-md bg-white shadow text-amber-700">Moje přípravy</button>
+                    <button id="tabArchiveConsumed" type="button" onclick="KD.switchArchiveTab?.('consumed')" class="w-1/2 text-center py-2 text-sm font-bold rounded-md text-slate-500 hover:text-slate-700">Káva venku</button>
                 </div>
 
                 <div id="archiveBrewsSection">
                     <div class="bg-white rounded-xl shadow-md p-4 mb-6">
-                        <button id="toggleFilterBtn" class="w-full flex justify-between items-center text-slate-700 font-bold uppercase tracking-wide focus:outline-none">
+                        <button id="toggleFilterBtn" type="button" class="w-full flex justify-between items-center text-slate-700 font-bold uppercase tracking-wide focus:outline-none">
                             <span class="text-sm">Filtrování</span>
                             <svg id="filterIcon" class="w-5 h-5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                         </button>
@@ -326,43 +455,148 @@
                             <div class="flex space-x-2">
                                 <select id="filterMethod" class="w-1/2 border rounded p-2 text-sm">
                                     <option value="all">Všechny metody</option>
-                                    <option value="Hario V60">Hario V60</option>
-                                    <option value="French Press">French Press</option>
-                                    <option value="AeroPress (Inverzní)">AeroPress (Inverzní)</option>
-                                    <option value="Espresso">Espresso</option>
                                 </select>
                                 <input type="number" id="filterWeight" placeholder="Dávka IN (g)" class="w-1/2 border rounded p-2 text-sm">
                             </div>
                             <input type="text" id="filterNotes" placeholder="Hledat v poznámkách" class="w-full border rounded p-2 text-sm">
-                            <button id="clearFiltersBtn" class="w-full bg-slate-100 text-slate-500 py-2 rounded text-sm">Vymazat filtry</button>
+                            <button id="clearFiltersBtn" type="button" class="w-full bg-slate-100 text-slate-500 py-2 rounded text-sm">Vymazat filtry</button>
                         </div>
                     </div>
                     <div id="logList" class="space-y-4"></div>
                 </div>
-                
+
                 <div id="archiveConsumedSection" class="hidden">
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3 mb-4 space-y-2">
+                        <div class="flex gap-2">
+                            <input type="text" id="consumedSearchInput" placeholder="Hledat kavárnu, nápoj, poznámky..." class="w-full border rounded-lg p-2 text-sm">
+                            <select id="consumedMinSatFilter" class="shrink-0 border rounded-lg p-2 text-xs bg-white">
+                                <option value="all">Vše</option>
+                                <option value="70">≥ 70%</option>
+                                <option value="85">≥ 85%</option>
+                            </select>
+                        </div>
+                        <div class="flex bg-slate-100 rounded-lg p-1">
+                            <button id="btnConsumedViewList" type="button" class="w-1/2 py-1.5 text-xs font-bold rounded-md bg-white shadow text-blue-700">📋 Seznam</button>
+                            <button id="btnConsumedViewMap" type="button" class="w-1/2 py-1.5 text-xs font-bold rounded-md text-slate-500">🗺️ Mapa kaváren</button>
+                        </div>
+                    </div>
+                    <div id="allCafesMapContainer" class="hidden w-full h-80 rounded-xl border border-slate-200 mb-4 z-0 relative"></div>
                     <div id="consumedLogList" class="space-y-4"></div>
                 </div>
             </div>
 
         </main>
+
+        <!-- BOTTOM NAVIGATION -->
+        <nav id="bottomNav" class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-20 px-2 py-1.5 shadow-[0_-2px_10px_rgba(0,0,0,0.06)]">
+            <div class="max-w-md mx-auto grid grid-cols-5 gap-1">
+                <button type="button" data-view="home" onclick="KD.switchView('home')" class="nav-active flex flex-col items-center justify-center py-1 rounded-xl text-slate-500">
+                    <span class="text-lg leading-none">🏠</span>
+                    <span class="text-[10px] font-bold mt-1">Domů</span>
+                </button>
+                <button type="button" data-view="prep" onclick="KD.switchView('prep')" class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-500">
+                    <span class="text-lg leading-none">☕</span>
+                    <span class="text-[10px] font-bold mt-1">Příprava</span>
+                </button>
+                <button type="button" data-view="consumed" onclick="KD.switchView('consumed')" class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-500">
+                    <span class="text-lg leading-none">🥤</span>
+                    <span class="text-[10px] font-bold mt-1">Venku</span>
+                </button>
+                <button type="button" data-view="archive" onclick="KD.switchView('archive')" class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-500">
+                    <span class="text-lg leading-none">🗄️</span>
+                    <span class="text-[10px] font-bold mt-1">Archiv</span>
+                </button>
+                <button type="button" data-view="community" onclick="KD.switchView('community')" class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-500">
+                    <span class="text-lg leading-none">🤝</span>
+                    <span class="text-[10px] font-bold mt-1">Komunita</span>
+                </button>
+            </div>
+        </nav>
     </div>
 
+    <!-- CUSTOM METHOD MODAL -->
+    <div id="customMethodModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 modal-hidden modal-transition px-4">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
+            <h2 class="text-xl font-bold text-slate-800 mb-4 border-b pb-2">Vlastní metoda přípravy</h2>
+            <div class="space-y-3">
+                <div>
+                    <label class="text-xs text-slate-500 block mb-1">Název metody</label>
+                    <input type="text" id="cmName" placeholder="např. Origami Dripper" class="w-full border rounded-lg p-2 text-sm">
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="text-xs text-slate-500 block mb-1">IN (g)</label>
+                        <input type="number" step="0.1" id="cmDose" value="15" class="w-full border rounded-lg p-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs text-slate-500 block mb-1">Poměr</label>
+                        <input type="number" step="0.1" id="cmRatio" value="16" class="w-full border rounded-lg p-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs text-slate-500 block mb-1">Čas (s)</label>
+                        <input type="number" id="cmTime" value="180" class="w-full border rounded-lg p-2 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="text-xs text-slate-500 block mb-1">Doporučené mletí</label>
+                    <input type="text" id="cmGrind" placeholder="střední" class="w-full border rounded-lg p-2 text-sm">
+                </div>
+                <div>
+                    <label class="text-xs text-slate-500 block mb-1">Poznámka k receptu</label>
+                    <textarea id="cmNote" rows="2" placeholder="Postup nebo tip..." class="w-full border rounded-lg p-2 text-sm"></textarea>
+                </div>
+                <div class="flex space-x-3 pt-2">
+                    <button type="button" onclick="KD.closeCustomMethodModal?.()" class="w-1/3 bg-slate-200 py-2 rounded-lg text-sm font-semibold">Zrušit</button>
+                    <button type="button" onclick="KD.saveCustomMethod?.()" class="w-2/3 bg-amber-600 text-white font-bold py-2 rounded-lg text-sm">Uložit metodu</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RATING MODAL -->
     <div id="ratingModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 modal-hidden modal-transition px-4">
         <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
             <h2 class="text-xl font-bold text-slate-800 mb-4 border-b pb-2">Chuťový profil</h2>
             <div class="space-y-4">
-                <div class="flex flex-col"><div class="flex justify-between text-sm"><span>Hořkost</span></div><div class="text-[10px] text-slate-400 mb-1 leading-tight">Chuťový vjem vznikající při delší extrakci.</div><input type="range" id="sliderBitter" min="1" max="10" value="5" class="accent-slate-700"></div>
-                <div class="flex flex-col"><div class="flex justify-between text-sm"><span>Acidita</span></div><div class="text-[10px] text-slate-400 mb-1 leading-tight">Nositelka svěžesti, často s ovocnými tóny.</div><input type="range" id="sliderAcid" min="1" max="10" value="5" class="accent-amber-500"></div>
-                <div class="flex flex-col"><div class="flex justify-between text-sm"><span>Sladkost</span></div><div class="text-[10px] text-slate-400 mb-1 leading-tight">Přirozená chuť cukrů (med, karamel).</div><input type="range" id="sliderSweet" min="1" max="10" value="5" class="accent-pink-500"></div>
-                <div class="flex flex-col"><div class="flex justify-between text-sm"><span>Tělo (Hutnost)</span></div><div class="text-[10px] text-slate-400 mb-1 leading-tight">Textura a fyzický pocit hutnosti v ústech.</div><input type="range" id="sliderBody" min="1" max="10" value="5" class="accent-amber-800"></div>
+                <div class="flex flex-col">
+                    <div class="flex justify-between text-sm"><span>Hořkost</span><span id="valSliderBitter" class="font-bold">5</span></div>
+                    <div class="text-[10px] text-slate-400 mb-1 leading-tight">Chuťový vjem vznikající při delší extrakci.</div>
+                    <input type="range" id="sliderBitter" min="1" max="10" value="5" class="accent-slate-700">
+                </div>
+                <div class="flex flex-col">
+                    <div class="flex justify-between text-sm"><span>Acidita</span><span id="valSliderAcid" class="font-bold">5</span></div>
+                    <div class="text-[10px] text-slate-400 mb-1 leading-tight">Nositelka svěžesti, často s ovocnými tóny.</div>
+                    <input type="range" id="sliderAcid" min="1" max="10" value="5" class="accent-amber-500">
+                </div>
+                <div class="flex flex-col">
+                    <div class="flex justify-between text-sm"><span>Sladkost</span><span id="valSliderSweet" class="font-bold">5</span></div>
+                    <div class="text-[10px] text-slate-400 mb-1 leading-tight">Přirozená chuť cukrů (med, karamel).</div>
+                    <input type="range" id="sliderSweet" min="1" max="10" value="5" class="accent-pink-500">
+                </div>
+                <div class="flex flex-col">
+                    <div class="flex justify-between text-sm"><span>Tělo (Hutnost)</span><span id="valSliderBody" class="font-bold">5</span></div>
+                    <div class="text-[10px] text-slate-400 mb-1 leading-tight">Textura a fyzický pocit hutnosti v ústech.</div>
+                    <input type="range" id="sliderBody" min="1" max="10" value="5" class="accent-amber-800">
+                </div>
 
                 <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 mt-2">
-                    <div class="flex justify-between items-center text-sm font-semibold text-slate-600 mb-2"><span>Celková spokojenost</span><span id="satEmoji" class="text-2xl">😐</span></div>
+                    <div class="flex justify-between items-center text-sm font-semibold text-slate-600 mb-2">
+                        <span>Celková spokojenost</span>
+                        <span class="flex items-center gap-1.5"><span id="valSliderSatisfaction" class="font-bold">50%</span><span id="satEmoji" class="text-2xl">😐</span></span>
+                    </div>
                     <input type="range" id="sliderSatisfaction" min="0" max="100" value="50" style="accent-color: hsl(60, 80%, 45%);">
                 </div>
+
+                <div id="baristaAdviceBox" class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900"></div>
+
                 <textarea id="notesInput" rows="2" placeholder="Poznámky k přípravě..." class="w-full border rounded-lg p-2 text-sm"></textarea>
-                
+
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                    <label class="text-xs font-bold text-slate-600 block mb-1">Fotka šálku (volitelné)</label>
+                    <input type="file" id="brewPhotoInput" accept="image/*" class="w-full text-xs text-slate-500">
+                    <img id="brewPhotoPreview" src="" alt="Náhled extrakce" class="hidden mt-2 w-full max-h-40 object-cover rounded-lg border">
+                </div>
+
                 <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 mt-2">
                     <label class="text-xs font-bold text-slate-600 block mb-2">Sdílení</label>
                     <select id="brewVisibility" class="w-full border-gray-300 border rounded-lg p-2 text-sm bg-white">
@@ -373,63 +607,119 @@
                 </div>
 
                 <div class="flex space-x-3 mt-4">
-                    <button id="cancelModalBtn" class="w-1/3 bg-slate-200 py-2 rounded-lg">Zpět</button>
-                    <button id="saveFinalBtn" class="w-2/3 bg-emerald-600 text-white font-bold py-2 rounded-lg">Uložit</button>
+                    <button id="cancelModalBtn" type="button" class="w-1/3 bg-slate-200 py-2 rounded-lg font-semibold">Zpět</button>
+                    <button id="saveFinalBtn" type="button" class="w-2/3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-lg">Uložit</button>
                 </div>
             </div>
         </div>
     </div>
 
+    <!-- EDIT COFFEE MODAL -->
     <div id="editCoffeeModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 modal-hidden modal-transition px-4">
-        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
             <h2 class="text-xl font-bold text-slate-800 mb-4 border-b pb-2">Upravit Kávu</h2>
             <input type="hidden" id="editCoffeeId">
             <div class="space-y-3">
                 <input type="text" id="ecName" class="w-full border rounded-lg p-2 text-sm" placeholder="Název">
                 <select id="ecRoaster" class="w-full border-gray-300 border rounded-lg p-2 bg-white text-sm"></select>
-                
-                <div class="bg-slate-50 p-2 rounded-lg border text-xs space-y-2">
-                    <div class="flex items-center"><span class="w-16">Hořkost</span><input type="range" id="ecBitter" min="1" max="10" class="accent-slate-700"></div>
-                    <div class="flex items-center"><span class="w-16">Acidita</span><input type="range" id="ecAcid" min="1" max="10" class="accent-amber-500"></div>
-                    <div class="flex items-center"><span class="w-16">Sladkost</span><input type="range" id="ecSweet" min="1" max="10" class="accent-pink-500"></div>
-                    <div class="flex items-center"><span class="w-16">Tělo</span><input type="range" id="ecBody" min="1" max="10" class="accent-amber-800"></div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="text-[11px] text-slate-500 block">Balení (g)</label>
+                        <input type="number" id="ecWeight" min="0" class="w-full border rounded p-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="text-[11px] text-slate-500 block">Zbývá (g)</label>
+                        <input type="number" step="0.1" id="ecRemaining" min="0" class="w-full border rounded p-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="text-[11px] text-slate-500 block">Datum pražení</label>
+                        <input type="date" id="ecRoastDate" class="w-full border rounded p-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="text-[11px] text-slate-500 block">Cena (Kč)</label>
+                        <input type="number" id="ecPrice" min="0" class="w-full border rounded p-2 text-sm">
+                    </div>
                 </div>
-                <div><label class="text-xs text-slate-500 block">Typické tóny / Poznámky</label><textarea id="ecNotes" rows="2" class="w-full border rounded p-2 text-sm"></textarea></div>
-                
+
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer">
+                    <input type="checkbox" id="ecFinished" class="accent-amber-600">
+                    <span>Označit jako dopitou</span>
+                </label>
+
+                <div class="bg-slate-50 p-2.5 rounded-lg border text-xs space-y-2">
+                    <div>
+                        <div class="flex justify-between mb-0.5"><span>Hořkost</span><span id="valEcBitter" class="font-bold">5</span></div>
+                        <input type="range" id="ecBitter" min="1" max="10" class="accent-slate-700">
+                    </div>
+                    <div>
+                        <div class="flex justify-between mb-0.5"><span>Acidita</span><span id="valEcAcid" class="font-bold">5</span></div>
+                        <input type="range" id="ecAcid" min="1" max="10" class="accent-amber-500">
+                    </div>
+                    <div>
+                        <div class="flex justify-between mb-0.5"><span>Sladkost</span><span id="valEcSweet" class="font-bold">5</span></div>
+                        <input type="range" id="ecSweet" min="1" max="10" class="accent-pink-500">
+                    </div>
+                    <div>
+                        <div class="flex justify-between mb-0.5"><span>Tělo</span><span id="valEcBody" class="font-bold">5</span></div>
+                        <input type="range" id="ecBody" min="1" max="10" class="accent-amber-800">
+                    </div>
+                </div>
+                <div>
+                    <label class="text-xs text-slate-500 block">Typické tóny / Poznámky</label>
+                    <textarea id="ecNotes" rows="2" class="w-full border rounded p-2 text-sm"></textarea>
+                </div>
+
                 <div class="flex space-x-3 mt-4">
-                    <button onclick="document.getElementById('editCoffeeModal').classList.replace('modal-visible', 'modal-hidden')" class="w-1/3 bg-slate-200 py-2 rounded-lg text-sm">Zrušit</button>
-                    <button onclick="saveEditCoffee()" class="w-2/3 bg-slate-800 text-white font-bold py-2 rounded-lg text-sm">Uložit změny</button>
+                    <button type="button" onclick="document.getElementById('editCoffeeModal').classList.replace('modal-visible', 'modal-hidden')" class="w-1/3 bg-slate-200 py-2 rounded-lg text-sm font-semibold">Zrušit</button>
+                    <button type="button" onclick="KD.saveEditCoffee?.()" class="w-2/3 bg-slate-800 text-white font-bold py-2 rounded-lg text-sm">Uložit změny</button>
                 </div>
             </div>
         </div>
     </div>
 
+    <!-- EDIT BREW MODAL -->
     <div id="editBrewModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 modal-hidden modal-transition px-4">
         <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
             <h2 class="text-xl font-bold text-slate-800 mb-4 border-b pb-2">Úprava extrakce</h2>
             <input type="hidden" id="ebId">
             <div class="space-y-3">
-                <div class="flex space-x-2">
-                    <div class="w-1/2"><label class="text-xs text-slate-500 block">Dávka IN (g)</label><input type="number" step="0.1" id="ebDoseIn" class="w-full border rounded p-2 text-sm"></div>
-                    <div class="w-1/2"><label class="text-xs text-slate-500 block">Poměr (1:X)</label><input type="number" step="0.1" id="ebRatio" class="w-full border rounded p-2 text-sm"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="text-xs text-slate-500 block">Dávka IN (g)</label><input type="number" step="0.1" id="ebDoseIn" class="w-full border rounded p-2 text-sm"></div>
+                    <div><label class="text-xs text-slate-500 block">Poměr (1:X)</label><input type="number" step="0.1" id="ebRatio" class="w-full border rounded p-2 text-sm"></div>
+                    <div><label class="text-xs text-slate-500 block">Výstup OUT (g)</label><input type="number" step="0.1" id="ebActualOut" class="w-full border rounded p-2 text-sm"></div>
+                    <div><label class="text-xs text-slate-500 block">Čas (00:00.0)</label><input type="text" id="ebTime" class="w-full border rounded p-2 text-sm font-mono"></div>
+                    <div><label class="text-xs text-slate-500 block">Mletí</label><input type="text" id="ebGrind" class="w-full border rounded p-2 text-sm"></div>
+                    <div><label class="text-xs text-slate-500 block">Teplota (°C)</label><input type="number" id="ebTemp" class="w-full border rounded p-2 text-sm"></div>
                 </div>
-                <div><label class="text-xs text-slate-500 block">Čas (00:00.0)</label><input type="text" id="ebTime" class="w-full border rounded p-2 text-sm font-mono"></div>
                 <div class="bg-slate-50 p-3 rounded-lg border text-sm space-y-2 mt-2">
-                    <div class="flex flex-col"><span class="text-xs text-slate-500">Hořkost</span><input type="range" id="ebBitter" min="1" max="10" class="accent-slate-700"></div>
-                    <div class="flex flex-col"><span class="text-xs text-slate-500">Acidita</span><input type="range" id="ebAcid" min="1" max="10" class="accent-amber-500"></div>
-                    <div class="flex flex-col"><span class="text-xs text-slate-500">Sladkost</span><input type="range" id="ebSweet" min="1" max="10" class="accent-pink-500"></div>
-                    <div class="flex flex-col"><span class="text-xs text-slate-500">Tělo</span><input type="range" id="ebBody" min="1" max="10" class="accent-amber-800"></div>
+                    <div class="flex flex-col"><div class="flex justify-between text-xs text-slate-500"><span>Hořkost</span><span id="valEbBitter" class="font-bold">5</span></div><input type="range" id="ebBitter" min="1" max="10" class="accent-slate-700"></div>
+                    <div class="flex flex-col"><div class="flex justify-between text-xs text-slate-500"><span>Acidita</span><span id="valEbAcid" class="font-bold">5</span></div><input type="range" id="ebAcid" min="1" max="10" class="accent-amber-500"></div>
+                    <div class="flex flex-col"><div class="flex justify-between text-xs text-slate-500"><span>Sladkost</span><span id="valEbSweet" class="font-bold">5</span></div><input type="range" id="ebSweet" min="1" max="10" class="accent-pink-500"></div>
+                    <div class="flex flex-col"><div class="flex justify-between text-xs text-slate-500"><span>Tělo</span><span id="valEbBody" class="font-bold">5</span></div><input type="range" id="ebBody" min="1" max="10" class="accent-amber-800"></div>
                 </div>
-                <div><label class="text-xs text-slate-500 block">Celková spokojenost (0-100)</label><input type="range" id="ebSatisfaction" min="0" max="100" class="accent-blue-500"></div>
+                <div>
+                    <div class="flex justify-between text-xs text-slate-500"><span>Celková spokojenost</span><span id="valEbSatisfaction" class="font-bold">50%</span></div>
+                    <input type="range" id="ebSatisfaction" min="0" max="100" class="accent-blue-500">
+                </div>
+                <div>
+                    <label class="text-xs text-slate-500 block">Sdílení</label>
+                    <select id="ebVisibility" class="w-full border rounded p-2 text-sm bg-white">
+                        <option value="private">🔒 Soukromé</option>
+                        <option value="friends">👥 Sledovaní</option>
+                        <option value="public">🌍 Veřejné</option>
+                    </select>
+                </div>
                 <div><label class="text-xs text-slate-500 block">Poznámky</label><textarea id="ebNotes" rows="2" class="w-full border rounded p-2 text-sm"></textarea></div>
                 <div class="flex space-x-3 mt-4">
-                    <button onclick="document.getElementById('editBrewModal').classList.replace('modal-visible', 'modal-hidden')" class="w-1/3 bg-slate-200 py-2 rounded-lg text-sm">Zrušit</button>
-                    <button onclick="saveEditBrew()" class="w-2/3 bg-amber-600 text-white font-bold py-2 rounded-lg text-sm">Uložit úpravy</button>
+                    <button type="button" onclick="document.getElementById('editBrewModal').classList.replace('modal-visible', 'modal-hidden')" class="w-1/3 bg-slate-200 py-2 rounded-lg text-sm font-semibold">Zrušit</button>
+                    <button type="button" onclick="KD.saveEditBrew?.()" class="w-2/3 bg-amber-600 text-white font-bold py-2 rounded-lg text-sm">Uložit úpravy</button>
                 </div>
             </div>
         </div>
     </div>
 
+    <!-- EDIT CONSUMED MODAL -->
     <div id="editConsumedModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 modal-hidden modal-transition px-4">
         <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
             <h2 class="text-xl font-bold text-slate-800 mb-4 border-b pb-2">Úprava kávy venku</h2>
@@ -443,35 +733,70 @@
                     <label class="text-xs text-slate-500 block">Místo</label>
                     <input type="text" id="econsLocation" class="w-full border rounded p-2 text-sm" placeholder="Kavárna, město...">
                 </div>
-                <div class="bg-slate-50 p-3 rounded-lg border text-sm space-y-2 mt-2">
-                    <div class="flex flex-col"><span class="text-xs text-slate-500">Hořkost</span><input type="range" id="econsBitter" min="1" max="10" class="accent-slate-700"></div>
-                    <div class="flex flex-col"><span class="text-xs text-slate-500">Acidita</span><input type="range" id="econsAcid" min="1" max="10" class="accent-amber-500"></div>
-                    <div class="flex flex-col"><span class="text-xs text-slate-500">Sladkost</span><input type="range" id="econsSweet" min="1" max="10" class="accent-pink-500"></div>
-                    <div class="flex flex-col"><span class="text-xs text-slate-500">Tělo</span><input type="range" id="econsBody" min="1" max="10" class="accent-amber-800"></div>
+                <div>
+                    <label class="text-xs text-slate-500 block">Cena (Kč)</label>
+                    <input type="number" id="econsPrice" min="0" class="w-full border rounded p-2 text-sm" placeholder="volitelné">
                 </div>
-                <div><label class="text-xs text-slate-500 block">Celková spokojenost (0-100)</label><input type="range" id="econsSatisfaction" min="0" max="100" class="accent-blue-500"></div>
+                <div class="bg-slate-50 p-3 rounded-lg border text-sm space-y-2 mt-2">
+                    <div class="flex flex-col"><div class="flex justify-between text-xs text-slate-500"><span>Hořkost</span><span id="valEconsBitter" class="font-bold">5</span></div><input type="range" id="econsBitter" min="1" max="10" class="accent-slate-700"></div>
+                    <div class="flex flex-col"><div class="flex justify-between text-xs text-slate-500"><span>Acidita</span><span id="valEconsAcid" class="font-bold">5</span></div><input type="range" id="econsAcid" min="1" max="10" class="accent-amber-500"></div>
+                    <div class="flex flex-col"><div class="flex justify-between text-xs text-slate-500"><span>Sladkost</span><span id="valEconsSweet" class="font-bold">5</span></div><input type="range" id="econsSweet" min="1" max="10" class="accent-pink-500"></div>
+                    <div class="flex flex-col"><div class="flex justify-between text-xs text-slate-500"><span>Tělo</span><span id="valEconsBody" class="font-bold">5</span></div><input type="range" id="econsBody" min="1" max="10" class="accent-amber-800"></div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs text-slate-500"><span>Celková spokojenost</span><span id="valEconsSatisfaction" class="font-bold">50%</span></div>
+                    <input type="range" id="econsSatisfaction" min="0" max="100" class="accent-blue-500">
+                </div>
+                <div>
+                    <label class="text-xs text-slate-500 block">Sdílení</label>
+                    <select id="econsVisibility" class="w-full border rounded p-2 text-sm bg-white">
+                        <option value="private">🔒 Soukromé</option>
+                        <option value="friends">👥 Sledovaní</option>
+                        <option value="public">🌍 Veřejné</option>
+                    </select>
+                </div>
                 <div><label class="text-xs text-slate-500 block">Poznámky</label><textarea id="econsNotes" rows="2" class="w-full border rounded p-2 text-sm"></textarea></div>
                 <div class="flex space-x-3 mt-4">
-                    <button onclick="document.getElementById('editConsumedModal').classList.replace('modal-visible', 'modal-hidden')" class="w-1/3 bg-slate-200 py-2 rounded-lg text-sm">Zrušit</button>
-                    <button onclick="saveEditConsumed()" class="w-2/3 bg-blue-600 text-white font-bold py-2 rounded-lg text-sm">Uložit úpravy</button>
+                    <button type="button" onclick="document.getElementById('editConsumedModal').classList.replace('modal-visible', 'modal-hidden')" class="w-1/3 bg-slate-200 py-2 rounded-lg text-sm font-semibold">Zrušit</button>
+                    <button type="button" onclick="KD.saveEditConsumed?.()" class="w-2/3 bg-blue-600 text-white font-bold py-2 rounded-lg text-sm">Uložit úpravy</button>
                 </div>
             </div>
         </div>
     </div>
 
+    <!-- COMMUNITY DETAIL MODAL -->
+    <div id="communityDetailModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 modal-hidden modal-transition px-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4 border-b pb-2">
+                <h2 class="text-lg font-bold text-slate-800">Detail příspěvku</h2>
+                <button type="button" onclick="KD.closeCommunityDetail?.()" class="text-slate-400 hover:text-slate-600 font-bold text-2xl leading-none">&times;</button>
+            </div>
+            <div id="commDetailContent" class="space-y-3"></div>
+            <div class="mt-5 pt-4 border-t border-slate-200">
+                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">Komentáře</h3>
+                <div id="commCommentsList" class="space-y-2 mb-3 max-h-48 overflow-y-auto"></div>
+                <div class="flex gap-2">
+                    <input type="text" id="commCommentInput" placeholder="Napište komentář..." class="w-full border rounded-lg p-2 text-sm">
+                    <button id="commCommentSubmitBtn" type="button" class="shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2 rounded-lg text-sm">Odeslat</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
     <div id="settingsModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 modal-hidden modal-transition px-4">
-        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center mb-4 border-b pb-2">
                 <h2 class="text-xl font-bold text-slate-800">Nastavení profilu</h2>
-                <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 font-bold text-xl">&times;</button>
+                <button type="button" onclick="KD.closeSettingsModal()" class="text-slate-400 hover:text-slate-600 font-bold text-xl">&times;</button>
             </div>
-            
+
             <div class="space-y-4">
                 <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
                     <label class="text-xs font-bold text-slate-500 block mb-1">Přezdívka</label>
                     <div class="flex space-x-2">
                         <input type="text" id="setNickname" class="w-full border-gray-300 border rounded-lg p-2 text-sm bg-white">
-                        <button onclick="saveSettingsNickname()" class="bg-amber-600 text-white font-bold px-3 py-2 rounded-lg text-sm">Uložit</button>
+                        <button type="button" onclick="KD.saveSettingsNickname()" class="bg-amber-600 text-white font-bold px-3 py-2 rounded-lg text-sm">Uložit</button>
                     </div>
                 </div>
 
@@ -479,7 +804,7 @@
                     <label class="text-xs font-bold text-slate-500 block mb-1">E-mail</label>
                     <div class="flex space-x-2">
                         <input type="email" id="setEmail" class="w-full border-gray-300 border rounded-lg p-2 text-sm bg-white">
-                        <button onclick="saveSettingsEmail()" class="bg-amber-600 text-white font-bold px-3 py-2 rounded-lg text-sm">Změnit</button>
+                        <button type="button" onclick="KD.saveSettingsEmail()" class="bg-amber-600 text-white font-bold px-3 py-2 rounded-lg text-sm">Změnit</button>
                     </div>
                 </div>
 
@@ -487,1283 +812,36 @@
                     <label class="text-xs font-bold text-slate-500 block mb-1">Nové heslo</label>
                     <div class="flex space-x-2">
                         <input type="password" id="setPassword" placeholder="••••••••" class="w-full border-gray-300 border rounded-lg p-2 text-sm bg-white">
-                        <button onclick="saveSettingsPassword()" class="bg-rose-600 text-white font-bold px-3 py-2 rounded-lg text-sm">Změnit</button>
+                        <button type="button" onclick="KD.saveSettingsPassword()" class="bg-rose-600 text-white font-bold px-3 py-2 rounded-lg text-sm">Změnit</button>
                     </div>
+                </div>
+
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 space-y-2">
+                    <label class="text-xs font-bold text-slate-500 block">Záloha a export dat</label>
+                    <div class="flex gap-2">
+                        <button id="exportJsonBtn" type="button" class="w-1/2 bg-slate-700 hover:bg-slate-800 text-white font-bold py-2 px-3 rounded-lg text-xs">📦 Export JSON</button>
+                        <button id="exportCsvBtn" type="button" class="w-1/2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2 px-3 rounded-lg text-xs">📊 Export CSV</button>
+                    </div>
+                    <div>
+                        <label for="importJsonInput" class="block w-full text-center bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2 px-3 rounded-lg text-xs cursor-pointer transition">📥 Importovat JSON zálohu</label>
+                        <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden">
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-200">
+                    <button id="deleteAccountBtn" type="button" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold py-2.5 rounded-lg text-xs transition">🗑️ Trvale smazat účet a data</button>
                 </div>
             </div>
         </div>
     </div>
 
+    <script src="./js/core.js"></script>
+    <script src="./js/prep.js"></script>
+    <script src="./js/beans.js"></script>
+    <script src="./js/archive.js"></script>
+    <script src="./js/community.js"></script>
     <script>
-        // --- ZNALOSTNÍ BÁZE A PROFILY ---
-        const kbMethods = {
-            "Hario V60": { dose: 15, ratio: 16.6, time: 210, grind: "střední (jako krystalový cukr)", note: "Nezapomeňte na fázi bloomingu po dobu 30–45 sekund." },
-            "French Press": { dose: 20, ratio: 15.0, time: 240, grind: "hrubé (jako mořská sůl)", note: "Po 4 minutách ihned servírujte pro zastavení louhování." },
-            "AeroPress (Inverzní)": { dose: 18, ratio: 10.5, time: 150, grind: "středně jemné", note: "Doporučen tlak po dobu 90-120 sekund." },
-            "Espresso": { dose: 18, ratio: 2.0, time: 30, grind: "velmi jemné (jako mouka)", note: "Jemné mletí pro uvolnění intenzivního aroma." }
-        };
-
-        const kbProfiles = {
-            "Etiopie": { bitter: 3, acid: 9, sweet: 7, body: 5, notes: "Typické tóny: jasmín, bergamot, citrusy" },
-            "Brazílie": { bitter: 5, acid: 3, sweet: 8, body: 8, notes: "Typické tóny: čokoláda, ořechy, sladké tóny" },
-            "Keňa": { bitter: 4, acid: 10, sweet: 6, body: 6, notes: "Typické tóny: černý rybíz, výrazná acidita" },
-            "Kolumbie": { bitter: 4, acid: 7, sweet: 8, body: 7, notes: "Typické tóny: jablko, lískový oříšek, čokoláda" }
-        };
-
-        // --- PRAŽÍRNY (TOP 10 + Lokální) ---
-        // Nový formát podporující více uživatelů: ratings: { "username": 5, "another": 4 }
-        const defaultRoasters = [
-            { id: 1, name: "Father's Coffee Roastery", location: "Ostrava", ratings: {} },
-            { id: 2, name: "Cafe Eternity", location: "Havířov", ratings: {} },
-            { id: 3, name: "Laura Coffee", location: "Ostrava / Havířov", ratings: {} },
-            { id: 4, name: "Kikafe", location: "Ostrava", ratings: {} },
-            { id: 5, name: "Belko Coffee Roasters", location: "Třinec", ratings: {} },
-            { id: 6, name: "COFFEESPOT", location: "Babice", ratings: {} },
-            { id: 7, name: "Dos Mundos", location: "Praha", ratings: {} },
-            { id: 8, name: "Lázeňská káva", location: "Luhačovice", ratings: {} },
-            { id: 9, name: "Aromaniac", location: "Praha", ratings: {} },
-            { id: 10, name: "Mamacoffee", location: "Praha", ratings: {} }
-        ];
-
-        // --- DATABÁZE A MIGRACE ---
-        const firebaseConfig = {
-            apiKey: "AIzaSyChv204XR4CXW2lr-oE7YxVZUiOHHVXShE",
-            authDomain: "jjcoffee-dd5e7.firebaseapp.com",
-            databaseURL: "https://jjcoffee-dd5e7-default-rtdb.europe-west1.firebasedatabase.app",
-            projectId: "jjcoffee-dd5e7",
-            storageBucket: "jjcoffee-dd5e7.firebasestorage.app",
-            messagingSenderId: "228055894949",
-            appId: "1:228055894949:web:41c29d6b9f5b4b68ed764c",
-            measurementId: "G-ZKW1XXPZMG"
-        };
-        firebase.initializeApp(firebaseConfig);
-        const auth = firebase.auth();
-        const db = firebase.database();
-        let currentUid = null;
-        let isRegistering = false;
-        let activeListeners = [];
-        let isDbConnected = false;
-        let hasDbPermissionError = false;
-
-        let coffees = [];
-        let brews = [];
-        let consumed = [];
-        let roasters = [];
-        
-        let following = [];
-        let communityBrews = [];
-        let communityConsumed = [];
-        let allUserProfiles = {};
-        let communityLikes = {};
-
-        function escapeHtml(val) {
-            return String(val ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        function parseCzechDate(dateString, fallbackTs) {
-            if (typeof dateString === 'number' && !isNaN(dateString)) return dateString;
-            if (dateString) {
-                const str = String(dateString).trim();
-                const m = str.match(/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
-                if (m) {
-                    return new Date(parseInt(m[3], 10), parseInt(m[2], 10) - 1, parseInt(m[1], 10), parseInt(m[4], 10), parseInt(m[5], 10), parseInt(m[6] || '0', 10)).getTime();
-                }
-                const parsed = Date.parse(str);
-                if (!isNaN(parsed)) return parsed;
-            }
-            return typeof fallbackTs === 'number' && !isNaN(fallbackTs) ? fallbackTs : 0;
-        }
-
-        function formatShortDate(dateString, fallbackTs) {
-            if (dateString) {
-                const m = String(dateString).trim().match(/^(\d{1,2}\.\s*\d{1,2}\.\s*\d{4})/);
-                if (m) return m[1];
-                return String(dateString);
-            }
-            if (typeof fallbackTs === 'number' && !isNaN(fallbackTs)) {
-                return new Date(fallbackTs).toLocaleDateString('cs-CZ');
-            }
-            return '';
-        }
-
-        function getCacheKey(key) {
-            if (key === 'roasters') return 'kavovy_denik_cache_roasters';
-            return currentUid ? `kavovy_denik_cache_${currentUid}_${key}` : null;
-        }
-
-        function readLocalCache(key, fallback) {
-            try {
-                const ck = getCacheKey(key);
-                if (!ck) return fallback;
-                const raw = localStorage.getItem(ck);
-                return raw ? JSON.parse(raw) : fallback;
-            } catch {
-                return fallback;
-            }
-        }
-
-        function writeLocalCache(key, data) {
-            try {
-                const ck = getCacheKey(key);
-                if (ck) localStorage.setItem(ck, JSON.stringify(data));
-            } catch {}
-        }
-
-        function updateDbStatusBadge() {
-            const badge = document.getElementById('dbStatusBadge');
-            if (!badge) return;
-            if (hasDbPermissionError) {
-                badge.textContent = 'Chyba DB';
-                badge.className = 'ml-auto text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-600 text-white';
-            } else if (isDbConnected) {
-                badge.textContent = 'DB Online';
-                badge.className = 'ml-auto text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-600 text-white';
-            } else {
-                badge.textContent = 'Offline';
-                badge.className = 'ml-auto text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-900/60 text-amber-100';
-            }
-        }
-
-        function handleDbError(context, err) {
-            console.error('[Firebase DB Error]', context, err);
-            const code = err && err.code ? String(err.code) : '';
-            const msg = err && err.message ? String(err.message) : String(err || 'Neznámá chyba');
-            const isPermDenied = code === 'PERMISSION_DENIED' || /permission_denied|permission denied/i.test(msg);
-            if (isPermDenied) {
-                hasDbPermissionError = true;
-            }
-            updateDbStatusBadge();
-            const banner = document.getElementById('dbErrorBanner');
-            const textEl = document.getElementById('dbErrorText');
-            if (banner && textEl) {
-                if (isPermDenied) {
-                    textEl.innerHTML = '<strong>Chyba oprávnění Firebase DB (Permission denied):</strong> Pravidla Realtime Database v projektu <code>jjcoffee-dd5e7</code> zamítla přístup (pravděpodobně vypršela 30denní testovací pravidla). Zobrazuji data z lokální mezipaměti. Nasazení souboru <code>database.rules.json</code> ve Firebase Console připojení obnoví.';
-                } else {
-                    textEl.innerHTML = `<strong>Problém s připojením k databázi (${escapeHtml(context)}):</strong> ${escapeHtml(msg)}. Zobrazuji data z lokální mezipaměti.`;
-                }
-                banner.classList.remove('hidden');
-            }
-        }
-
-        function clearDbError() {
-            hasDbPermissionError = false;
-            const banner = document.getElementById('dbErrorBanner');
-            if (banner) banner.classList.add('hidden');
-            updateDbStatusBadge();
-        }
-
-        function attachListener(ref, onVal, label) {
-            const cb = ref.on('value', snap => {
-                clearDbError();
-                onVal(snap);
-            }, err => handleDbError(label, err));
-            activeListeners.push({ ref, cb });
-        }
-
-        function detachAllListeners() {
-            activeListeners.forEach(({ ref, cb }) => {
-                try { ref.off('value', cb); } catch {}
-            });
-            activeListeners = [];
-        }
-
-        function destroyArchiveMaps() {
-            if (typeof archiveMaps === 'object' && archiveMaps) {
-                Object.values(archiveMaps).forEach(m => { try { m.remove(); } catch {} });
-                archiveMaps = {};
-            }
-        }
-
-        function retryDbConnection() {
-            clearDbError();
-            if (currentUid) loadUserData();
-        }
-
-        function loadUserData() {
-            if (!currentUid) return;
-            detachAllListeners();
-
-            // Načtení lokální cache okamžitě pro případ výpadku nebo offline režimu
-            coffees = readLocalCache('coffees', []);
-            brews = readLocalCache('brews', []);
-            consumed = readLocalCache('consumed', []);
-            following = readLocalCache('following', []);
-            roasters = readLocalCache('roasters', []);
-            renderCoffees(); refreshCoffeeSelect(); updateFilters();
-            renderBrews(); renderConsumed(); renderHomeFeed(); renderHomeStats();
-            renderRoasters(); updateRoasterSelects();
-
-            attachListener(db.ref('.info/connected'), snap => {
-                isDbConnected = !!snap.val();
-                updateDbStatusBadge();
-            }, 'stav připojení');
-
-            db.ref('userProfiles/' + currentUid).set({ username: getCurrentUser() })
-                .catch(err => handleDbError('Uložení profilu', err));
-
-            attachListener(db.ref('userProfiles'), snap => {
-                allUserProfiles = snap.val() || {};
-                renderCommunity();
-            }, 'profily uživatelů');
-
-            attachListener(db.ref('users/' + currentUid + '/coffees'), snap => {
-                const raw = snap.val();
-                coffees = raw ? Object.values(raw).filter(Boolean) : [];
-                writeLocalCache('coffees', coffees);
-                renderCoffees(); refreshCoffeeSelect(); updateFilters();
-                renderBrews(); renderHomeFeed(); renderHomeStats();
-            }, 'načtení káv');
-
-            attachListener(db.ref('users/' + currentUid + '/brews'), snap => {
-                const raw = snap.val();
-                brews = raw ? Object.values(raw).filter(Boolean).sort((a, b) => (b.timestamp || b.id || 0) - (a.timestamp || a.id || 0)) : [];
-                writeLocalCache('brews', brews);
-                renderBrews(); renderHomeFeed(); renderHomeStats();
-            }, 'načtení extrakcí');
-
-            attachListener(db.ref('users/' + currentUid + '/consumed'), snap => {
-                const raw = snap.val();
-                consumed = raw ? Object.values(raw).filter(Boolean).sort((a, b) => (b.timestamp || b.id || 0) - (a.timestamp || a.id || 0)) : [];
-                writeLocalCache('consumed', consumed);
-                renderConsumed(); renderHomeFeed(); renderHomeStats();
-            }, 'načtení kávy venku');
-
-            attachListener(db.ref('users/' + currentUid + '/following'), snap => {
-                const raw = snap.val();
-                following = raw ? Object.values(raw).filter(Boolean) : [];
-                writeLocalCache('following', following);
-                renderCommunity();
-            }, 'načtení sledovaných');
-
-            attachListener(db.ref('community_brews'), snap => {
-                const raw = snap.val() || {};
-                communityBrews = Object.entries(raw).filter(([, v]) => v && typeof v === 'object').map(([k, v]) => ({ ...v, _fbKey: k })).sort((a, b) => (b.timestamp || b.id || 0) - (a.timestamp || a.id || 0));
-                renderCommunity();
-            }, 'komunitní extrakce');
-
-            attachListener(db.ref('community_consumed'), snap => {
-                const raw = snap.val() || {};
-                communityConsumed = Object.entries(raw).filter(([, v]) => v && typeof v === 'object').map(([k, v]) => ({ ...v, _fbKey: k })).sort((a, b) => (b.timestamp || b.id || 0) - (a.timestamp || a.id || 0));
-                renderCommunity();
-            }, 'komunitní káva venku');
-
-            attachListener(db.ref('community_likes'), snap => {
-                communityLikes = snap.val() || {};
-                renderCommunity();
-            }, 'lajky komunity');
-
-            attachListener(db.ref('roasters'), snap => {
-                const raw = snap.val();
-                if (raw) {
-                    roasters = Object.entries(raw)
-                        .filter(([, v]) => v && typeof v === 'object')
-                        .map(([k, v]) => ({ ...v, _fbKey: k }));
-                } else {
-                    const seedObj = {};
-                    const seedList = typeof defaultRoasters !== 'undefined' ? defaultRoasters : [];
-                    seedList.forEach(r => {
-                        seedObj['r_' + r.id] = { id: r.id, name: r.name, location: r.location, ratings: r.ratings || {} };
-                    });
-                    roasters = seedList.map(r => ({ ...r, _fbKey: 'r_' + r.id }));
-                    if (Object.keys(seedObj).length) {
-                        db.ref('roasters').set(seedObj).catch(err => handleDbError('Inicializace pražíren', err));
-                    }
-                }
-                writeLocalCache('roasters', roasters);
-                renderRoasters(); updateRoasterSelects();
-            }, 'načtení pražíren');
-        }
-        
-        function saveDb(type) {
-            if (!currentUid) return;
-            if (type === 'coffees') {
-                writeLocalCache('coffees', coffees);
-                db.ref('users/' + currentUid + '/coffees').set(coffees).then(() => clearDbError()).catch(err => handleDbError('Uložení káv', err));
-            }
-            if (type === 'brews') {
-                writeLocalCache('brews', brews);
-                db.ref('users/' + currentUid + '/brews').set(brews).then(() => clearDbError()).catch(err => handleDbError('Uložení extrakce', err));
-            }
-            if (type === 'consumed') {
-                writeLocalCache('consumed', consumed);
-                db.ref('users/' + currentUid + '/consumed').set(consumed).then(() => clearDbError()).catch(err => handleDbError('Uložení kávy venku', err));
-            }
-            if (type === 'following') {
-                writeLocalCache('following', following);
-                db.ref('users/' + currentUid + '/following').set(following).then(() => clearDbError()).catch(err => handleDbError('Uložení sledování', err));
-            }
-        }
-
-        function getCurrentUser() {
-            if (auth.currentUser && auth.currentUser.displayName) return auth.currentUser.displayName;
-            return auth.currentUser ? auth.currentUser.email.split('@')[0].replace(/\./g, '_') : '';
-        }
-
-        function resetAuthFormToLogin() {
-            document.getElementById('nicknameContainer').classList.add('hidden');
-            document.getElementById('loginBtn').classList.remove('hidden');
-            document.getElementById('cancelRegisterBtn').classList.add('hidden');
-            document.getElementById('resetPasswordBtn').classList.remove('hidden');
-            document.getElementById('registerBtn').innerText = 'Založit účet';
-        }
-
-        // --- AUTH ---
-        function checkAuth() { 
-            auth.onAuthStateChanged(user => {
-                if (isRegistering) return;
-                if (user) { 
-                    if (!user.emailVerified) {
-                        document.getElementById('emailWarningBanner').classList.remove('hidden');
-                    } else {
-                        document.getElementById('emailWarningBanner').classList.add('hidden');
-                    }
-                    currentUid = user.uid;
-                    document.getElementById('loggedUserName').innerText = getCurrentUser();
-                    document.getElementById('homeUserName').innerText = getCurrentUser();
-                    document.getElementById('viewLogin').classList.add('hidden'); 
-                    document.getElementById('appContainer').classList.remove('hidden'); 
-                    loadUserData();
-                    switchView('home'); 
-                } else { 
-                    detachAllListeners();
-                    destroyArchiveMaps();
-                    currentUid = null;
-                    isDbConnected = false;
-                    hasDbPermissionError = false;
-                    coffees = []; brews = []; consumed = []; roasters = [];
-                    following = []; communityBrews = []; communityConsumed = [];
-                    allUserProfiles = {}; communityLikes = {};
-                    const errBanner = document.getElementById('dbErrorBanner');
-                    if (errBanner) errBanner.classList.add('hidden');
-                    updateDbStatusBadge();
-                    document.getElementById('viewLogin').classList.remove('hidden'); 
-                    document.getElementById('appContainer').classList.add('hidden'); 
-                }
-            });
-        }
-        
-        document.getElementById('resendEmailBtn').addEventListener('click', () => {
-            if(auth.currentUser) {
-                auth.currentUser.sendEmailVerification()
-                    .then(() => alert('Ověřovací e-mail byl znovu odeslán. Zkontrolujte si prosím schránku (i složku Spam).'))
-                    .catch(err => alert('Chyba odeslání e-mailu: ' + err.message));
-            }
-        });
-
-        function submitLogin() {
-            const e = document.getElementById('loginEmail').value.trim();
-            const p = document.getElementById('loginPassword').value;
-            if(!e || !p) return alert('Zadejte email a heslo.');
-            auth.signInWithEmailAndPassword(e, p).catch(err => alert('Chyba přihlášení: ' + err.message));
-        }
-
-        function submitRegister() {
-            const nicknameContainer = document.getElementById('nicknameContainer');
-            if (nicknameContainer.classList.contains('hidden')) {
-                nicknameContainer.classList.remove('hidden');
-                document.getElementById('loginBtn').classList.add('hidden');
-                document.getElementById('resetPasswordBtn').classList.add('hidden');
-                document.getElementById('cancelRegisterBtn').classList.remove('hidden');
-                document.getElementById('registerBtn').innerText = 'Dokončit registraci';
-                document.getElementById('loginNickname').focus();
-                return;
-            }
-
-            const e = document.getElementById('loginEmail').value.trim();
-            const p = document.getElementById('loginPassword').value;
-            const n = document.getElementById('loginNickname').value.trim();
-            if(!e || !p || !n) return alert('Zadejte přezdívku, email a heslo.');
-            
-            isRegistering = true;
-            auth.createUserWithEmailAndPassword(e, p).then(cred => {
-                return cred.user.updateProfile({ displayName: n }).then(() => {
-                    return cred.user.sendEmailVerification().catch(() => {});
-                }).then(() => {
-                    alert('Registrace úspěšná! Poslali jsme vám ověřovací e-mail. Prosím, klikněte na odkaz v e-mailu a poté se přihlaste.');
-                    isRegistering = false;
-                    return auth.signOut();
-                }).then(() => {
-                    resetAuthFormToLogin();
-                });
-            }).catch(err => {
-                isRegistering = false;
-                alert('Chyba registrace: ' + err.message);
-            });
-        }
-
-        document.getElementById('loginBtn').addEventListener('click', submitLogin);
-        document.getElementById('registerBtn').addEventListener('click', submitRegister);
-        document.getElementById('cancelRegisterBtn').addEventListener('click', resetAuthFormToLogin);
-        document.getElementById('resetPasswordBtn').addEventListener('click', () => {
-            const e = document.getElementById('loginEmail').value.trim();
-            if (!e) return alert('Nejprve zadejte svůj e-mail do pole výše.');
-            auth.sendPasswordResetEmail(e)
-                .then(() => alert('Odkaz pro obnovení hesla byl odeslán na váš e-mail.'))
-                .catch(err => alert('Chyba při obnovení hesla: ' + err.message));
-        });
-        ['loginNickname', 'loginEmail', 'loginPassword'].forEach(id => {
-            document.getElementById(id).addEventListener('keydown', ev => {
-                if (ev.key === 'Enter') {
-                    ev.preventDefault();
-                    const inRegister = !document.getElementById('nicknameContainer').classList.contains('hidden');
-                    if (inRegister) submitRegister();
-                    else submitLogin();
-                }
-            });
-        });
-        document.getElementById('logoutBtn').addEventListener('click', () => { 
-            auth.signOut(); 
-        });
-
-        // --- MENU ---
-        function toggleMenu() { document.getElementById('mobileMenu').classList.toggle('menu-hidden'); document.getElementById('menuOverlay').classList.toggle('hidden'); }
-        document.getElementById('menuBtn').addEventListener('click', toggleMenu); document.getElementById('menuOverlay').addEventListener('click', toggleMenu);
-        
-        // --- SETTINGS ---
-        function openSettingsModal() {
-            if(!auth.currentUser) return;
-            document.getElementById('setNickname').value = getCurrentUser();
-            document.getElementById('setEmail').value = auth.currentUser.email;
-            document.getElementById('setPassword').value = '';
-            document.getElementById('settingsModal').classList.replace('modal-hidden', 'modal-visible');
-            if(!document.getElementById('mobileMenu').classList.contains('menu-hidden')) toggleMenu();
-        }
-
-        function closeSettingsModal() {
-            document.getElementById('settingsModal').classList.replace('modal-visible', 'modal-hidden');
-        }
-
-        function handleSettingsError(err) {
-            if (err.code === 'auth/requires-recent-login') {
-                alert('Z bezpečnostních důvodů se pro změnu e-mailu/hesla musíte odhlásit a znovu přihlásit.');
-            } else {
-                alert('Chyba: ' + err.message);
-            }
-        }
-
-        function saveSettingsNickname() {
-            const n = document.getElementById('setNickname').value.trim();
-            if(!n) return alert('Zadejte přezdívku.');
-            auth.currentUser.updateProfile({ displayName: n }).then(() => {
-                db.ref('userProfiles/' + currentUid).set({ username: n }).catch(err => handleDbError('Uložení přezdívky', err));
-                document.getElementById('loggedUserName').innerText = n;
-                document.getElementById('homeUserName').innerText = n;
-                alert('Přezdívka úspěšně změněna!');
-            }).catch(handleSettingsError);
-        }
-
-        function saveSettingsEmail() {
-            const e = document.getElementById('setEmail').value.trim();
-            if(!e) return alert('Zadejte e-mail.');
-            auth.currentUser.updateEmail(e).then(() => {
-                auth.currentUser.sendEmailVerification();
-                alert('E-mail byl změněn. Odeslali jsme na něj nový ověřovací odkaz. Prosím potvrďte jej.');
-                document.getElementById('emailWarningBanner').classList.remove('hidden');
-            }).catch(handleSettingsError);
-        }
-
-        function saveSettingsPassword() {
-            const p = document.getElementById('setPassword').value;
-            if(!p || p.length < 6) return alert('Zadejte nové heslo (min. 6 znaků).');
-            auth.currentUser.updatePassword(p).then(() => {
-                alert('Heslo úspěšně změněno!');
-                document.getElementById('setPassword').value = '';
-            }).catch(handleSettingsError);
-        }
-
-        function switchView(view) {
-            document.getElementById('viewHome').style.display = view === 'home' ? 'block' : 'none';
-            document.getElementById('viewPrep').style.display = view === 'prep' ? 'block' : 'none';
-            document.getElementById('viewCoffees').style.display = view === 'coffees' ? 'block' : 'none';
-            document.getElementById('viewRoasters').style.display = view === 'roasters' ? 'block' : 'none';
-            document.getElementById('viewArchive').style.display = view === 'archive' ? 'block' : 'none';
-            document.getElementById('viewConsumed').style.display = view === 'consumed' ? 'block' : 'none';
-            document.getElementById('viewCommunity').style.display = view === 'community' ? 'block' : 'none';
-            
-            if(view === 'home') { document.getElementById('headerTitle').innerText = "Kávový Deník"; document.getElementById('homeUserName').innerText = getCurrentUser(); renderHomeFeed(); renderHomeStats(); }
-            if(view === 'prep') { document.getElementById('headerTitle').innerText = "Příprava kávy"; refreshCoffeeSelect(); triggerMethodUpdate(); }
-            if(view === 'coffees') { document.getElementById('headerTitle').innerText = "Číselník káv"; updateRoasterSelects(); renderCoffees(); }
-            if(view === 'roasters') { document.getElementById('headerTitle').innerText = "Pražírny"; renderRoasters(); }
-            if(view === 'archive') { document.getElementById('headerTitle').innerText = "Archiv extrakcí"; updateFilters(); renderBrews(); switchArchiveTab('brews'); }
-            if(view === 'consumed') {
-                document.getElementById('headerTitle').innerText = "Káva venku";
-                // Leaflet grey-tile fix: invalidate form map if already initialized
-                if(formMap) setTimeout(() => formMap.invalidateSize(), 150);
-            }
-            if(view === 'community') { document.getElementById('headerTitle').innerText = "Kávičkáři"; renderCommunity(); }
-            if(!document.getElementById('mobileMenu').classList.contains('menu-hidden')) toggleMenu();
-        }
-
-        function switchCommTab(tab) {
-            document.getElementById('commPublicSection').classList.add('hidden');
-            document.getElementById('commFriendsSection').classList.add('hidden');
-            document.getElementById('commSearchSection').classList.add('hidden');
-            const btns = [document.getElementById('tabCommPublic'), document.getElementById('tabCommFriends'), document.getElementById('tabCommSearch')];
-            btns.forEach(b => b.className = 'w-1/3 text-center py-2 text-sm font-bold rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-300');
-            
-            if(tab === 'public') { document.getElementById('commPublicSection').classList.remove('hidden'); document.getElementById('tabCommPublic').className = 'w-1/3 text-center py-2 text-sm font-bold rounded-md bg-white shadow text-emerald-700'; }
-            if(tab === 'friends') { document.getElementById('commFriendsSection').classList.remove('hidden'); document.getElementById('tabCommFriends').className = 'w-1/3 text-center py-2 text-sm font-bold rounded-md bg-white shadow text-emerald-700'; }
-            if(tab === 'search') { document.getElementById('commSearchSection').classList.remove('hidden'); document.getElementById('tabCommSearch').className = 'w-1/3 text-center py-2 text-sm font-bold rounded-md bg-white shadow text-emerald-700'; renderCommunitySearch(); }
-        }
-
-        function toggleFollow(uid) {
-            if(following.includes(uid)) following = following.filter(x => x !== uid);
-            else following.push(uid);
-            saveDb('following');
-            renderCommunitySearch();
-            renderCommunity();
-        }
-
-        function renderCommunity() {
-            const pubSection = document.getElementById('commPublicSection'); if(pubSection) pubSection.innerHTML = '';
-            const friSection = document.getElementById('commFriendsSection'); if(friSection) friSection.innerHTML = '';
-            if(!pubSection || !friSection) return;
-            
-            let allPub = [...communityBrews.map(x => ({...x, isConsumed:false})), ...communityConsumed.map(x => ({...x, isConsumed:true}))].sort((a,b) => parseCzechDate(b.date, b.timestamp || b.id) - parseCzechDate(a.date, a.timestamp || a.id));
-            
-            let friLogs = allPub.filter(x => following.includes(x.authorUid) && (x.visibility === 'public' || x.visibility === 'friends'));
-            let pubLogs = allPub.filter(x => x.visibility === 'public');
-
-            const renderPost = (l) => {
-                const icon = l.isConsumed ? '🥤' : '☕';
-                const styleClass = l.isConsumed ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-800';
-                const fbKey = l._fbKey || '';
-                const likesForPost = fbKey && communityLikes[fbKey] ? communityLikes[fbKey] : {};
-                const likeCount = Object.keys(likesForPost).length;
-                const iLiked = currentUid && !!likesForPost[currentUid];
-                const sat = l.satisfaction ?? 50;
-                const coffeeLabel = l.coffeeName
-                    ? `${escapeHtml(l.coffeeName)}${l.roasterName ? ' (' + escapeHtml(l.roasterName) + ')' : ''}`
-                    : 'Kávu';
-                const actionLabel = l.isConsumed
-                    ? `si dal(a) ${escapeHtml(l.type)}`
-                    : `připravil(a) ${coffeeLabel}`;
-                const subLabel = l.isConsumed ? escapeHtml(l.location) : escapeHtml(l.method);
-                return `
-                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
-                    <div class="flex justify-between items-center">
-                        <div class="flex items-center space-x-3 w-3/4">
-                            <div class="${styleClass} w-10 h-10 rounded-full flex items-center justify-center text-lg shrink-0">${icon}</div>
-                            <div class="truncate w-full">
-                                <div class="font-bold text-slate-800 text-sm truncate w-full">${escapeHtml(l.authorName)} <span class="text-[10px] font-normal text-slate-400 ml-1">${actionLabel}</span></div>
-                                <div class="text-[10px] text-slate-500 truncate w-full">${subLabel}</div>
-                            </div>
-                        </div>
-                        <div class="text-right shrink-0 w-1/4">
-                            <div class="text-[10px] text-slate-400 mb-1 whitespace-nowrap">${escapeHtml(formatShortDate(l.date, l.timestamp || l.id))}</div>
-                            <div class="text-xs font-bold ${sat >= 70 ? 'text-emerald-600' : (sat <= 30 ? 'text-rose-600' : 'text-amber-600')}">${sat}%</div>
-                        </div>
-                    </div>
-                    ${l.notes ? `<div class="mt-2 text-xs text-slate-600 italic px-1">"${escapeHtml(l.notes)}"</div>` : ''}
-                    ${fbKey ? `<div class="mt-2 pt-2 border-t border-slate-100 flex justify-end">
-                        <button onclick="toggleLike('${escapeHtml(fbKey)}')" class="flex items-center space-x-1 text-xs font-bold px-2 py-1 rounded-full transition ${iLiked ? 'bg-rose-100 text-rose-600' : 'bg-slate-100 text-slate-400 hover:bg-rose-50 hover:text-rose-400'}">
-                            <span>${iLiked ? '❤️' : '🤍'}</span><span>${likeCount > 0 ? likeCount : ''}</span>
-                        </button>
-                    </div>` : ''}
-                </div>`;
-            };
-
-            if(!pubLogs.length) pubSection.innerHTML = '<div class="text-center text-slate-500 text-sm p-4 bg-white rounded-xl">Zatím žádné veřejné záznamy.</div>';
-            else pubLogs.forEach(l => pubSection.innerHTML += renderPost(l));
-
-            if(!friLogs.length) friSection.innerHTML = '<div class="text-center text-slate-500 text-sm p-4 bg-white rounded-xl">Zatím žádné záznamy od sledovaných.</div>';
-            else friLogs.forEach(l => friSection.innerHTML += renderPost(l));
-        }
-
-        function renderCommunitySearch() {
-            const query = document.getElementById('commSearchInput').value.toLowerCase();
-            const resSection = document.getElementById('commSearchResults'); resSection.innerHTML = '';
-            const uids = Object.keys(allUserProfiles).filter(k => k !== currentUid && (allUserProfiles[k]?.username || '').toLowerCase().includes(query));
-            if(!uids.length) { resSection.innerHTML = '<div class="text-center text-slate-500 text-sm p-4">Nikdo nenalezen.</div>'; return; }
-            uids.forEach(uid => {
-                const isF = following.includes(uid);
-                resSection.innerHTML += `
-                <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-100 flex justify-between items-center">
-                    <div class="font-bold text-slate-700">${escapeHtml(allUserProfiles[uid]?.username || 'Neznámý uživatel')}</div>
-                    <button onclick="toggleFollow('${escapeHtml(uid)}')" class="px-3 py-1 rounded text-sm font-bold ${isF ? 'bg-slate-200 text-slate-600' : 'bg-emerald-100 text-emerald-700'}">${isF ? 'Zrušit sledování' : 'Sledovat'}</button>
-                </div>`;
-            });
-        }
-
-        // --- INICIALIZACE METOD ---
-        const brewMethodSelect = document.getElementById('brewMethod');
-        Object.keys(kbMethods).forEach(m => { brewMethodSelect.innerHTML += `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`; });
-
-        // --- PRAŽÍRNY (Přidávání a Komunitní Hodnocení) ---
-        document.getElementById('saveRoasterBtn').addEventListener('click', () => {
-            const name = document.getElementById('newRoasterName').value.trim();
-            const loc = document.getElementById('newRoasterLocation').value.trim() || 'Neznámá lokalita';
-            if(!name) return alert('Zadejte název pražírny.');
-            
-            const newRoaster = { id: Date.now(), name: name, location: loc, ratings: {} };
-            const ref = db.ref('roasters').push();
-            roasters.push({ ...newRoaster, _fbKey: ref.key });
-            writeLocalCache('roasters', roasters);
-            ref.set(newRoaster).then(() => clearDbError()).catch(err => handleDbError('Uložení pražírny', err));
-            
-            document.getElementById('newRoasterName').value = '';
-            document.getElementById('newRoasterLocation').value = '';
-            renderRoasters();
-            updateRoasterSelects();
-        });
-
-        function renderRoasters() {
-            const list = document.getElementById('roasterList'); list.innerHTML = '';
-            const currentUser = getCurrentUser();
-
-            // Výpočet průměru pro každou pražírnu
-            const roastersWithAvg = roasters.map(r => {
-                const vals = Object.values(r.ratings || {}).filter(v => typeof v === 'number');
-                const avg = vals.length > 0 ? (vals.reduce((a,b)=>a+b,0) / vals.length) : 0;
-                return { ...r, avgRating: avg, count: vals.length };
-            });
-
-            // Řazení podle průměru sestupně
-            const sorted = roastersWithAvg.sort((a, b) => b.avgRating - a.avgRating);
-            
-            sorted.forEach(r => {
-                const userRating = (r.ratings && (r.ratings[currentUid] ?? r.ratings[currentUser])) || 0;
-                let stars = '';
-                for(let i=1; i<=5; i++) {
-                    stars += `<span onclick="rateRoaster(${Number(r.id)}, ${i})" class="cursor-pointer text-3xl transition ${userRating >= i ? 'text-amber-500 drop-shadow-sm' : 'text-slate-200 hover:text-amber-300'}">★</span>`;
-                }
-                
-                list.innerHTML += `
-                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col">
-                    <div class="flex justify-between items-start">
-                        <div>
-                            <div class="font-bold text-slate-800 text-lg">${escapeHtml(r.name)}</div>
-                            <div class="text-xs text-slate-500 mt-1 flex items-center">
-                                <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                                ${escapeHtml(r.location)}
-                            </div>
-                        </div>
-                        <div class="text-right">
-                            <div class="text-lg font-bold ${r.avgRating > 0 ? 'text-amber-600' : 'text-slate-400'}">${r.avgRating > 0 ? r.avgRating.toFixed(1) + ' ★' : '-'}</div>
-                            <div class="text-[10px] text-slate-400 uppercase tracking-wider">${r.count} hodnocení</div>
-                        </div>
-                    </div>
-                    <div class="mt-3 bg-slate-50 px-3 py-2 rounded flex justify-between items-center border border-slate-100">
-                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Moje hodnocení</span>
-                        <div class="flex space-x-1">${stars}</div>
-                    </div>
-                </div>`;
-            });
-        }
-
-        function rateRoaster(id, rating) {
-            if (!currentUid) return;
-            const idx = roasters.findIndex(r => r.id === id);
-            if(idx > -1) { 
-                const r = roasters[idx];
-                const currentUser = getCurrentUser();
-                if(!r.ratings) r.ratings = {};
-                r.ratings[currentUid] = rating;
-                const fbKey = r._fbKey || String(idx);
-                if (currentUser && currentUser !== currentUid && r.ratings[currentUser] !== undefined) {
-                    delete r.ratings[currentUser];
-                    if (!/[.#$\[\]\/]/.test(currentUser)) {
-                        db.ref('roasters/' + fbKey + '/ratings/' + currentUser).remove().catch(() => {});
-                    }
-                }
-                writeLocalCache('roasters', roasters);
-                db.ref('roasters/' + fbKey + '/ratings/' + currentUid).set(rating)
-                    .then(() => clearDbError())
-                    .catch(err => handleDbError('Hodnocení pražírny', err));
-                renderRoasters(); 
-            }
-        }
-
-        function updateRoasterSelects() {
-            const selNew = document.getElementById('newCoffeeRoaster');
-            const selEdit = document.getElementById('ecRoaster');
-            const options = '<option value="" disabled selected>Vyberte pražírnu...</option>' + [...roasters].sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(r => `<option value="${escapeHtml(r.name)}">${escapeHtml(r.name)}</option>`).join('');
-            selNew.innerHTML = options; selEdit.innerHTML = options;
-        }
-
-        // --- ČÍSELNÍK KÁV A ÚPRAVY ---
-        document.getElementById('originPreset').addEventListener('change', (e) => {
-            const p = kbProfiles[e.target.value];
-            if(p) {
-                document.getElementById('newCoffeeName').value = e.target.value;
-                document.getElementById('cBitter').value = p.bitter; document.getElementById('cAcid').value = p.acid;
-                document.getElementById('cSweet').value = p.sweet; document.getElementById('cBody').value = p.body; document.getElementById('cNotes').value = p.notes;
-            }
-        });
-
-        document.getElementById('saveCoffeeBtn').addEventListener('click', () => {
-            const name = document.getElementById('newCoffeeName').value.trim();
-            const roaster = document.getElementById('newCoffeeRoaster').value;
-            if(!name || !roaster) { alert('Zadejte název kávy a vyberte pražírnu!'); return; }
-            coffees.push({
-                id: Date.now(), name, roaster,
-                bitter: document.getElementById('cBitter').value, acid: document.getElementById('cAcid').value,
-                sweet: document.getElementById('cSweet').value, body: document.getElementById('cBody').value, notes: document.getElementById('cNotes').value
-            });
-            saveDb('coffees');
-            document.getElementById('newCoffeeName').value = ''; document.getElementById('newCoffeeRoaster').value = ''; document.getElementById('cNotes').value = '';
-            renderCoffees(); refreshCoffeeSelect(); updateFilters();
-        });
-
-        function renderCoffees() {
-            const list = document.getElementById('coffeeList'); list.innerHTML = '';
-            if(!coffees.length) { list.innerHTML = '<div class="text-center text-slate-500 text-sm p-4 bg-white rounded-xl">Zatím nemáte uloženou žádnou kávu.</div>'; return; }
-            coffees.forEach(c => { 
-                list.innerHTML += `
-                <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200 flex justify-between items-center gap-2">
-                    <div class="truncate pr-2">
-                        <div class="font-bold text-slate-800 truncate">${escapeHtml(c.name)}</div>
-                        <div class="text-xs text-slate-500 truncate">${escapeHtml(c.roaster)}</div>
-                    </div>
-                    <div class="flex items-center gap-2 shrink-0">
-                        <button onclick="openEditCoffee(${Number(c.id)})" class="text-amber-600 hover:text-amber-800 p-2 bg-amber-50 rounded font-semibold text-xs whitespace-nowrap">✏️ Upravit</button>
-                        <button onclick="deleteCoffee(${Number(c.id)})" class="text-rose-500 hover:text-rose-700 p-2 bg-rose-50 rounded font-semibold text-xs whitespace-nowrap" title="Smazat kávu">🗑️</button>
-                    </div>
-                </div>`; 
-            });
-        }
-
-        function deleteCoffee(id) {
-            if(!confirm('Smazat tuto kávu z číselníku?')) return;
-            const idx = coffees.findIndex(c => c.id === id);
-            if(idx > -1) {
-                coffees.splice(idx, 1);
-                saveDb('coffees');
-                renderCoffees(); refreshCoffeeSelect(); updateFilters();
-            }
-        }
-
-        function openEditCoffee(id) {
-            const c = coffees.find(x => x.id === id); if(!c) return;
-            document.getElementById('editCoffeeId').value = c.id;
-            document.getElementById('ecName').value = c.name;
-            document.getElementById('ecRoaster').value = c.roaster || '';
-            document.getElementById('ecBitter').value = c.bitter ?? 5;
-            document.getElementById('ecAcid').value = c.acid ?? 5;
-            document.getElementById('ecSweet').value = c.sweet ?? 5;
-            document.getElementById('ecBody').value = c.body ?? 5;
-            document.getElementById('ecNotes').value = c.notes || '';
-            document.getElementById('editCoffeeModal').classList.replace('modal-hidden', 'modal-visible');
-        }
-
-        function saveEditCoffee() {
-            const id = parseInt(document.getElementById('editCoffeeId').value);
-            const idx = coffees.findIndex(c => c.id === id);
-            if(idx > -1) {
-                coffees[idx].name = document.getElementById('ecName').value;
-                coffees[idx].roaster = document.getElementById('ecRoaster').value;
-                coffees[idx].bitter = document.getElementById('ecBitter').value;
-                coffees[idx].acid = document.getElementById('ecAcid').value;
-                coffees[idx].sweet = document.getElementById('ecSweet').value;
-                coffees[idx].body = document.getElementById('ecBody').value;
-                coffees[idx].notes = document.getElementById('ecNotes').value;
-                saveDb('coffees');
-                document.getElementById('editCoffeeModal').classList.replace('modal-visible', 'modal-hidden');
-                renderCoffees(); refreshCoffeeSelect(); updateFilters();
-            }
-        }
-
-        function refreshCoffeeSelect() {
-            const select = document.getElementById('coffeeSelect'); select.innerHTML = '<option value="" disabled selected>Vyberte kávu...</option>';
-            coffees.forEach(c => select.innerHTML += `<option value="${Number(c.id)}">${escapeHtml(c.name)} (${escapeHtml(c.roaster)})</option>`);
-        }
-
-        // --- PŘÍPRAVA A RECEPTY ---
-        const targetWeightDisplay = document.getElementById('targetWeightDisplay'), doseInInput = document.getElementById('doseIn'), ratioInput = document.getElementById('ratio');
-        function triggerMethodUpdate() {
-            const val = document.getElementById('brewMethod').value, rec = kbMethods[val];
-            if(rec){ 
-                doseInInput.value=rec.dose; ratioInput.value=rec.ratio; document.getElementById('targetTime').value=rec.time; updateW(); 
-                document.getElementById('methodInfoBox').classList.remove('hidden'); document.getElementById('methodGrind').innerText = rec.grind; document.getElementById('methodNotes').innerText = rec.note;
-            }
-        }
-        document.getElementById('brewMethod').addEventListener('change', triggerMethodUpdate);
-        function updateW() { targetWeightDisplay.innerText = ((parseFloat(doseInInput.value)||0)*(parseFloat(ratioInput.value)||0)).toFixed(1)+' g'; }
-        doseInInput.addEventListener('input', updateW); ratioInput.addEventListener('input', updateW);
-
-        // --- STOPKY A HODNOCENÍ ---
-        let startTime, difference, tInterval, running = false, autoStopped = false;
-        function startTimer() { if (!running) { startTime = new Date().getTime() - (difference || 0); tInterval = setInterval(updateTime, 50); running = true; autoStopped = false; } }
-        function stopTimer() { if (running) { clearInterval(tInterval); running = false; } }
-        function resetTimer() { stopTimer(); difference = 0; document.getElementById('display').innerHTML = "00:00.0"; }
-        function updateTime() {
-            difference = new Date().getTime() - startTime;
-            let m = Math.floor((difference%(1000*60*60))/(1000*60)), s = Math.floor((difference%(1000*60))/1000), ms = Math.floor((difference%1000)/100);
-            if (!autoStopped && parseInt(document.getElementById('targetTime').value) > 0 && (difference/1000) >= parseInt(document.getElementById('targetTime').value)) { stopTimer(); autoStopped=true; openRModal(); }
-            document.getElementById('display').innerHTML = `${m<10?'0'+m:m}:${s<10?'0'+s:s}.${ms}`;
-        }
-        document.getElementById('startBtn').addEventListener('click', startTimer); document.getElementById('stopBtn').addEventListener('click', stopTimer); document.getElementById('resetBtn').addEventListener('click', resetTimer);
-
-        function openRModal() { if(running) stopTimer(); if(!document.getElementById('coffeeSelect').value) return alert('Vyberte kávu!'); document.getElementById('ratingModal').classList.replace('modal-hidden','modal-visible'); }
-        document.getElementById('triggerModalBtn').addEventListener('click', openRModal);
-        document.getElementById('cancelModalBtn').addEventListener('click', () => document.getElementById('ratingModal').classList.replace('modal-visible','modal-hidden'));
-        document.getElementById('sliderSatisfaction').addEventListener('input', (e) => { e.target.style.accentColor = `hsl(${(e.target.value/100)*120},80%,45%)`; document.getElementById('satEmoji').innerText = e.target.value<20?'🤢':e.target.value<40?'🙁':e.target.value<60?'😐':e.target.value<80?'🙂':'😍'; });
-        
-        document.getElementById('saveFinalBtn').addEventListener('click', () => {
-            const now = Date.now();
-            const coffeeId = parseInt(document.getElementById('coffeeSelect').value);
-            const selectedCoffee = coffees.find(c => c.id === coffeeId);
-            const brewData = {
-                id: now, timestamp: now, date: new Date(now).toLocaleString('cs-CZ'), coffeeId: coffeeId,
-                method: document.getElementById('brewMethod').value, doseIn: parseFloat(doseInInput.value), ratio: parseFloat(ratioInput.value),
-                time: document.getElementById('display').innerText, bitter: parseInt(document.getElementById('sliderBitter').value),
-                acid: parseInt(document.getElementById('sliderAcid').value), sweet: parseInt(document.getElementById('sliderSweet').value),
-                body: parseInt(document.getElementById('sliderBody').value), satisfaction: parseInt(document.getElementById('sliderSatisfaction').value),
-                notes: document.getElementById('notesInput').value, visibility: document.getElementById('brewVisibility').value
-            };
-            if (brewData.visibility !== 'private') {
-                const ref = db.ref('community_brews').push();
-                brewData.firebaseKey = ref.key;
-                ref.set({
-                    ...brewData,
-                    coffeeName: selectedCoffee ? selectedCoffee.name : 'Neznámá káva',
-                    roasterName: selectedCoffee ? selectedCoffee.roaster : '',
-                    authorUid: currentUid,
-                    authorName: getCurrentUser()
-                }).then(() => clearDbError()).catch(err => handleDbError('Sdílení extrakce', err));
-            }
-            brews.unshift(brewData);
-            saveDb('brews');
-            document.getElementById('notesInput').value = '';
-            document.getElementById('sliderBitter').value = 5; document.getElementById('sliderAcid').value = 5;
-            document.getElementById('sliderSweet').value = 5; document.getElementById('sliderBody').value = 5;
-            document.getElementById('sliderSatisfaction').value = 50;
-            document.getElementById('sliderSatisfaction').style.accentColor = 'hsl(60, 80%, 45%)';
-            document.getElementById('satEmoji').innerText = '😐';
-            document.getElementById('ratingModal').classList.replace('modal-visible','modal-hidden'); resetTimer(); switchView('archive');
-        });
-
-        // --- EDITACE EXTRAKCE ---
-        function openEditBrew(id) {
-            const b = brews.find(x => x.id === id); if(!b) return;
-            document.getElementById('ebId').value = b.id; document.getElementById('ebDoseIn').value = b.doseIn; document.getElementById('ebRatio').value = b.ratio; document.getElementById('ebTime').value = b.time;
-            document.getElementById('ebBitter').value = b.bitter ?? 5; document.getElementById('ebAcid').value = b.acid ?? 5; document.getElementById('ebSweet').value = b.sweet ?? 5; document.getElementById('ebBody').value = b.body ?? 5;
-            document.getElementById('ebSatisfaction').value = b.satisfaction ?? 50; document.getElementById('ebNotes').value = b.notes || '';
-            document.getElementById('editBrewModal').classList.replace('modal-hidden', 'modal-visible');
-        }
-        function saveEditBrew() {
-            const id = parseInt(document.getElementById('ebId').value), idx = brews.findIndex(b => b.id === id);
-            if(idx > -1) {
-                brews[idx].doseIn = parseFloat(document.getElementById('ebDoseIn').value); brews[idx].ratio = parseFloat(document.getElementById('ebRatio').value); brews[idx].time = document.getElementById('ebTime').value;
-                brews[idx].bitter = parseInt(document.getElementById('ebBitter').value); brews[idx].acid = parseInt(document.getElementById('ebAcid').value); brews[idx].sweet = parseInt(document.getElementById('ebSweet').value);
-                brews[idx].body = parseInt(document.getElementById('ebBody').value); brews[idx].satisfaction = parseInt(document.getElementById('ebSatisfaction').value); brews[idx].notes = document.getElementById('ebNotes').value;
-                // Sync to community if a firebaseKey exists
-                if(brews[idx].firebaseKey) {
-                    const upd = { doseIn: brews[idx].doseIn, ratio: brews[idx].ratio, time: brews[idx].time, bitter: brews[idx].bitter, acid: brews[idx].acid, sweet: brews[idx].sweet, body: brews[idx].body, satisfaction: brews[idx].satisfaction, notes: brews[idx].notes };
-                    db.ref('community_brews/' + brews[idx].firebaseKey).update(upd).catch(err => handleDbError('Aktualizace komunitního záznamu', err));
-                }
-                saveDb('brews'); document.getElementById('editBrewModal').classList.replace('modal-visible', 'modal-hidden'); renderBrews();
-            }
-        }
-
-        function deleteBrew(id) {
-            if(!confirm('Smazat tento záznam?')) return;
-            const idx = brews.findIndex(b => b.id === id);
-            if(idx > -1) {
-                if(brews[idx].firebaseKey) {
-                    db.ref('community_brews/' + brews[idx].firebaseKey).remove().catch(err => handleDbError('Smazání z komunity', err));
-                    db.ref('community_likes/' + brews[idx].firebaseKey).remove().catch(() => {});
-                }
-                brews.splice(idx, 1);
-                saveDb('brews');
-                renderBrews(); renderHomeFeed(); renderHomeStats();
-            }
-        }
-
-        // --- ARCHIV A ANALÝZA ---
-        function generateRadarChart(b, a, s, bd) {
-            const ptTop=`50,${50-b*4}`, ptRight=`${50+a*4},50`, ptBottom=`50,${50+s*4}`, ptLeft=`${50-bd*4},50`;
-            return `<svg viewBox="0 0 100 100" class="w-16 h-16 mx-auto drop-shadow-sm"><line x1="50" y1="10" x2="50" y2="90" stroke="#cbd5e1"/><line x1="10" y1="50" x2="90" y2="50" stroke="#cbd5e1"/><polygon points="50,10 90,50 50,90 10,50" fill="none" stroke="#e2e8f0"/><polygon points="${ptTop} ${ptRight} ${ptBottom} ${ptLeft}" fill="rgba(245, 158, 11, 0.4)" stroke="#d97706" stroke-width="2"/><text x="50" y="8" font-size="8" text-anchor="middle" fill="#64748b">H</text><text x="96" y="53" font-size="8" text-anchor="middle" fill="#64748b">A</text><text x="50" y="98" font-size="8" text-anchor="middle" fill="#64748b">S</text><text x="4" y="53" font-size="8" text-anchor="middle" fill="#64748b">T</text></svg>`;
-        }
-
-        function analyzeFlavorProfile(b, a, s, bd) {
-            if (b >= 8 && s <= 4) return { name: 'Hořký extrém', icon: '⚠️', style: 'bg-rose-100 text-rose-800 border-rose-200' };
-            if (bd <= 3 && a >= 6 && s <= 4) return { name: 'Vodová podextrakce', icon: '💧', style: 'bg-blue-100 text-blue-800 border-blue-200' };
-            if (a >= 8 && s >= 6 && bd <= 6) return { name: 'Ovocná bomba', icon: '🍓', style: 'bg-pink-100 text-pink-800 border-pink-200' };
-            if (bd <= 4 && a >= 7 && b <= 3) return { name: 'Lehký čajový profil', icon: '🍵', style: 'bg-emerald-100 text-emerald-800 border-emerald-200' };
-            if (bd >= 8 && b >= 6 && a <= 3) return { name: 'Těžké zemité espresso', icon: '🪨', style: 'bg-stone-200 text-stone-800 border-stone-300' };
-            if (s >= 7 && bd >= 6 && a <= 5) return { name: 'Čokoládové pohlazení', icon: '🍫', style: 'bg-amber-100 text-amber-900 border-amber-300' };
-            if (bd >= 7 && b >= 5 && s >= 5) return { name: 'Divoký French Press', icon: '🦁', style: 'bg-orange-100 text-orange-900 border-orange-300' };
-            if (s >= 7 && a >= 5 && b <= 5) return { name: 'Sladká harmonie', icon: '🍯', style: 'bg-yellow-100 text-yellow-800 border-yellow-300' };
-            return { name: 'Vyvážený standard', icon: '⚖️', style: 'bg-slate-100 text-slate-700 border-slate-200' };
-        }
-
-        document.getElementById('toggleFilterBtn').addEventListener('click', () => { document.getElementById('filterPanel').classList.toggle('filter-expanded'); document.getElementById('filterIcon').classList.toggle('rotate-180'); });
-        function updateFilters() {
-            const uNames = [...new Set(coffees.map(c=>c.name).filter(Boolean))], uRoast = [...new Set(coffees.map(c=>c.roaster).filter(Boolean))];
-            document.getElementById('filterCoffeeName').innerHTML = '<option value="all">Všechny kávy</option>' + uNames.map(n=>`<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
-            document.getElementById('filterRoaster').innerHTML = '<option value="all">Všechny pražírny</option>' + uRoast.map(r=>`<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
-        }
-        document.getElementById('clearFiltersBtn').addEventListener('click', () => { document.getElementById('filterCoffeeName').value='all'; document.getElementById('filterRoaster').value='all'; document.getElementById('filterMethod').value='all'; document.getElementById('filterWeight').value=''; document.getElementById('filterNotes').value=''; renderBrews(); });
-        ['filterCoffeeName','filterRoaster','filterMethod','filterWeight','filterNotes'].forEach(id => { document.getElementById(id).addEventListener('input', renderBrews); document.getElementById(id).addEventListener('change', renderBrews); });
-
-        function renderBrews() {
-            const list = document.getElementById('logList'); list.innerHTML = '';
-            const mv = document.getElementById('filterMethod').value, wv = parseFloat(document.getElementById('filterWeight').value), nv = document.getElementById('filterNotes').value.toLowerCase(), cv = document.getElementById('filterCoffeeName').value, rv = document.getElementById('filterRoaster').value;
-            
-            let filtered = brews.filter(l => {
-                const c = coffees.find(x => x.id === l.coffeeId) || {name:'',roaster:''};
-                return (mv==='all'||l.method===mv) && (isNaN(wv)||l.doseIn===wv) && (!nv||(l.notes&&l.notes.toLowerCase().includes(nv))) && (cv==='all'||c.name===cv) && (rv==='all'||c.roaster===rv);
-            });
-            if(!filtered.length) { list.innerHTML = '<div class="text-center text-slate-500 mt-8">Žádné záznamy.</div>'; return; }
-
-            filtered.forEach(l => {
-                const c = coffees.find(x => x.id === l.coffeeId) || {name:'Neznámá',roaster:'-'};
-                const bVal = l.bitter ?? 5, aVal = l.acid ?? 5, sVal = l.sweet ?? 5, bdVal = l.body ?? 5, sat = l.satisfaction ?? 50;
-                const profile = analyzeFlavorProfile(bVal, aVal, sVal, bdVal);
-                
-                list.innerHTML += `
-                <div class="bg-white p-4 rounded-xl shadow-sm relative" style="border-left: 5px solid hsl(${sat/100*120},80%,45%)">
-                    <div class="flex justify-between items-start mb-2">
-                        <div class="w-2/3"><div class="font-bold text-lg text-slate-800 truncate">${escapeHtml(c.name)}</div><div class="text-xs text-slate-500 truncate">${escapeHtml(c.roaster)}</div></div>
-                        <div class="flex flex-col items-end gap-1"><span class="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded">${escapeHtml(l.method)}</span><span class="${profile.style} border text-[10px] font-bold px-2 py-0.5 rounded shadow-sm whitespace-nowrap">${profile.icon} ${profile.name}</span></div>
-                    </div>
-                    <div class="text-slate-600 text-sm mt-3 grid grid-cols-2 gap-y-1 bg-slate-50 p-2 rounded">
-                        <div><strong>IN:</strong> ${l.doseIn} g</div><div><strong>OUT:</strong> ${(l.doseIn*l.ratio).toFixed(1)} g</div>
-                        <div><strong>Čas:</strong> ${escapeHtml(l.time)}</div><div><strong>Poměr:</strong> 1:${l.ratio}</div>
-                    </div>
-                    <div class="mt-3 bg-slate-50 p-2 rounded border border-slate-100 flex items-center justify-between">
-                        <div class="w-1/2"><div class="text-[10px] font-bold text-slate-500 uppercase mb-1">Chuťový Profil</div></div>
-                        <div class="w-1/2 flex justify-end">${generateRadarChart(bVal, aVal, sVal, bdVal)}</div>
-                    </div>
-                    ${l.notes ? `<div class="mt-2 text-sm text-slate-600 italic px-1">"${escapeHtml(l.notes)}"</div>` : ''}
-                    <div class="mt-4 flex justify-between items-center text-xs text-slate-400 border-t pt-2">
-                        <span>${escapeHtml(l.date)}</span>
-                        <div class="flex gap-2">
-                            <button onclick="openEditBrew(${Number(l.id)})" class="text-amber-600 font-semibold px-2 py-1 rounded bg-amber-50">✏️ Upravit</button>
-                            <button onclick="deleteBrew(${Number(l.id)})" class="text-rose-500 font-semibold px-2 py-1 rounded bg-rose-50">🗑️</button>
-                        </div>
-                    </div>
-                </div>`;
-            });
-        }
-
-        // --- DOMOVSKÁ STRÁNKA (FEED) ---
-        function renderHomeFeed() {
-            const feed = document.getElementById('homeRecentFeed'); feed.innerHTML = '';
-            let allLogs = brews.map(b => {
-                const c = coffees.find(x => x.id === b.coffeeId) || {name:'Neznámá káva',roaster:''};
-                return { ...b, sortDate: parseCzechDate(b.date, b.timestamp || b.id), title: c.name, subtitle: c.roaster, isConsumed: false };
-            });
-            let allConsumed = consumed.map(c => {
-                return { ...c, sortDate: parseCzechDate(c.date, c.timestamp || c.id), title: c.type, subtitle: c.location, isConsumed: true };
-            });
-
-            let combined = [...allLogs, ...allConsumed].sort((a, b) => b.sortDate - a.sortDate).slice(0, 3);
-            
-            if(!combined.length) { feed.innerHTML = '<div class="text-center text-slate-500 text-sm mt-4 bg-white p-6 rounded-2xl shadow-sm">Zatím nemáte žádné záznamy.</div>'; return; }
-
-            combined.forEach(l => {
-                const icon = l.isConsumed ? '🥤' : '☕';
-                const styleClass = l.isConsumed ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-800';
-                const sat = l.satisfaction ?? 50;
-                
-                feed.innerHTML += `
-                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex justify-between items-center cursor-pointer hover:shadow" onclick="switchView('archive'); if('${l.isConsumed}' === 'true'){ switchArchiveTab('consumed'); } else { switchArchiveTab('brews'); }">
-                    <div class="flex items-center space-x-3 w-3/4">
-                        <div class="${styleClass} w-10 h-10 rounded-full flex items-center justify-center text-lg shrink-0">${icon}</div>
-                        <div class="truncate w-full">
-                            <div class="font-bold text-slate-800 text-sm truncate w-full">${escapeHtml(l.title)}</div>
-                            <div class="text-[10px] text-slate-500 truncate w-full">${escapeHtml(l.subtitle)}</div>
-                        </div>
-                    </div>
-                    <div class="text-right shrink-0 w-1/4">
-                        <div class="text-[10px] text-slate-400 mb-1 whitespace-nowrap">${escapeHtml(formatShortDate(l.date, l.timestamp || l.id))}</div>
-                        <div class="text-xs font-bold ${sat >= 70 ? 'text-emerald-600' : (sat <= 30 ? 'text-rose-600' : 'text-amber-600')}">${sat}%</div>
-                    </div>
-                </div>`;
-            });
-        }
-
-        // --- KÁVA VENKU ---
-        document.getElementById('consSatisfaction').addEventListener('input', (e) => { e.target.style.accentColor = `hsl(${(e.target.value/100)*120},80%,45%)`; document.getElementById('consEmoji').innerText = e.target.value<20?'🤢':e.target.value<40?'🙁':e.target.value<60?'😐':e.target.value<80?'🙂':'😍'; });
-        
-        let consLat = null, consLon = null, formMap = null, formMarker = null;
-
-        document.getElementById('btnFindLocation').addEventListener('click', () => {
-            const btn = document.getElementById('btnFindLocation');
-            const input = document.getElementById('consumedLocation');
-            const mapDiv = document.getElementById('mapPreview');
-            if (!navigator.geolocation) { alert('Geolokace není podporována vaším prohlížečem.'); return; }
-            btn.innerText = '⌛';
-            navigator.geolocation.getCurrentPosition(pos => {
-                const lat = pos.coords.latitude, lon = pos.coords.longitude;
-                consLat = lat; consLon = lon;
-                
-                mapDiv.classList.remove('hidden');
-                if(!formMap) {
-                    formMap = L.map('mapPreview').setView([lat, lon], 16);
-                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(formMap);
-                    formMarker = L.marker([lat, lon], {draggable: true}).addTo(formMap);
-                    formMarker.on('dragend', function(e) {
-                        const newPos = e.target.getLatLng();
-                        consLat = newPos.lat; consLon = newPos.lng;
-                        fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${consLat}&lon=${consLon}`)
-                            .then(res => res.json())
-                            .then(data => {
-                                if(data && data.address) {
-                                    let place = data.address.amenity || data.address.cafe || data.address.restaurant;
-                                    let road = data.address.road;
-                                    let city = data.address.city || data.address.town || data.address.village;
-                                    let parts = [];
-                                    if (place) parts.push(place); if (road) parts.push(road); if (city) parts.push(city);
-                                    input.value = parts.length > 0 ? parts.join(', ') : data.display_name;
-                                }
-                            }).catch(() => {});
-                    });
-                } else {
-                    formMap.setView([lat, lon], 16);
-                    formMarker.setLatLng([lat, lon]);
-                }
-                setTimeout(() => formMap.invalidateSize(), 200);
-
-                fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`)
-                    .then(res => res.json())
-                    .then(data => {
-                        btn.innerText = '📍';
-                        if(data && data.address) {
-                            let place = data.address.amenity || data.address.cafe || data.address.restaurant;
-                            let road = data.address.road;
-                            let city = data.address.city || data.address.town || data.address.village;
-                            let parts = [];
-                            if (place) parts.push(place);
-                            if (road) parts.push(road);
-                            if (city) parts.push(city);
-                            if (parts.length > 0) {
-                                input.value = parts.join(', ');
-                            } else {
-                                input.value = data.display_name;
-                            }
-                        }
-                    }).catch(err => {
-                        btn.innerText = '📍';
-                        input.value = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
-                    });
-            }, err => { btn.innerText = '📍'; alert('Nelze zjistit polohu. Zkontrolujte oprávnění.'); });
-        });
-
-        document.getElementById('saveConsumedBtn').addEventListener('click', () => {
-            const now = Date.now();
-            const consData = {
-                id: now,
-                timestamp: now,
-                date: new Date(now).toLocaleString('cs-CZ'),
-                type: document.getElementById('consumedType').value,
-                location: document.getElementById('consumedLocation').value || 'Neznámé místo',
-                lat: consLat, lon: consLon,
-                bitter: parseInt(document.getElementById('consBitter').value),
-                acid: parseInt(document.getElementById('consAcid').value),
-                sweet: parseInt(document.getElementById('consSweet').value),
-                body: parseInt(document.getElementById('consBody').value),
-                satisfaction: parseInt(document.getElementById('consSatisfaction').value),
-                notes: document.getElementById('consNotes').value,
-                visibility: document.getElementById('consVisibility').value
-            };
-            if (consData.visibility !== 'private') {
-                const ref = db.ref('community_consumed').push();
-                consData.firebaseKey = ref.key;
-                ref.set({ ...consData, authorUid: currentUid, authorName: getCurrentUser() })
-                    .then(() => clearDbError())
-                    .catch(err => handleDbError('Sdílení kávy venku', err));
-            }
-            consumed.unshift(consData);
-            saveDb('consumed');
-            document.getElementById('consumedLocation').value = '';
-            document.getElementById('consNotes').value = '';
-            document.getElementById('consSatisfaction').value = 50; document.getElementById('consEmoji').innerText = '😐'; document.getElementById('consSatisfaction').style.accentColor = 'hsl(60, 80%, 45%)';
-            document.getElementById('consBitter').value = 5; document.getElementById('consAcid').value = 5; document.getElementById('consSweet').value = 5; document.getElementById('consBody').value = 5;
-            consLat = null; consLon = null;
-            document.getElementById('mapPreview').classList.add('hidden');
-            switchView('archive');
-            switchArchiveTab('consumed');
-        });
-
-        function switchArchiveTab(tab) {
-            const btnBrews = document.getElementById('tabArchiveBrews');
-            const btnCons = document.getElementById('tabArchiveConsumed');
-            const secBrews = document.getElementById('archiveBrewsSection');
-            const secCons = document.getElementById('archiveConsumedSection');
-
-            if (tab === 'brews') {
-                secBrews.classList.remove('hidden'); secCons.classList.add('hidden');
-                btnBrews.className = 'w-1/2 text-center py-2 text-sm font-bold rounded-md bg-white shadow text-amber-700';
-                btnCons.className = 'w-1/2 text-center py-2 text-sm font-bold rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-300';
-            } else {
-                secCons.classList.remove('hidden'); secBrews.classList.add('hidden');
-                btnCons.className = 'w-1/2 text-center py-2 text-sm font-bold rounded-md bg-white shadow text-amber-700';
-                btnBrews.className = 'w-1/2 text-center py-2 text-sm font-bold rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-300';
-                renderConsumed();
-            }
-        }
-
-        let archiveMaps = {};
-        function toggleMap(id, lat, lon) {
-            const mapDiv = document.getElementById(`archiveMap-${id}`);
-            if(mapDiv.classList.contains('hidden')) {
-                mapDiv.classList.remove('hidden');
-                if(!archiveMaps[id]) {
-                    archiveMaps[id] = L.map(`archiveMap-${id}`).setView([lat, lon], 16);
-                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(archiveMaps[id]);
-                    L.marker([lat, lon]).addTo(archiveMaps[id]);
-                }
-                setTimeout(() => archiveMaps[id].invalidateSize(), 200);
-            } else {
-                mapDiv.classList.add('hidden');
-            }
-        }
-
-        function renderConsumed() {
-            destroyArchiveMaps();
-            const list = document.getElementById('consumedLogList'); list.innerHTML = '';
-            if(!consumed.length) { list.innerHTML = '<div class="text-center text-slate-500 mt-8">Žádné záznamy o kávě z venku.</div>'; return; }
-            consumed.forEach(l => {
-                const bVal = l.bitter ?? 5, aVal = l.acid ?? 5, sVal = l.sweet ?? 5, bdVal = l.body ?? 5, sat = l.satisfaction ?? 50;
-                const profile = analyzeFlavorProfile(bVal, aVal, sVal, bdVal);
-                list.innerHTML += `
-                <div class="bg-white p-4 rounded-xl shadow-sm relative" style="border-left: 5px solid hsl(${sat/100*120},80%,45%)">
-                    <div class="flex justify-between items-start mb-2">
-                        <div class="w-2/3"><div class="font-bold text-lg text-slate-800 truncate">${escapeHtml(l.type)}</div><div class="text-xs text-slate-500 truncate mt-1 text-blue-600"><span class="mr-1">📍</span>${escapeHtml(l.location)}</div></div>
-                        <div class="flex flex-col items-end gap-1"><span class="${profile.style} border text-[10px] font-bold px-2 py-0.5 rounded shadow-sm whitespace-nowrap">${profile.icon} ${profile.name}</span></div>
-                    </div>
-                    ${l.lat && l.lon ? `<button onclick="toggleMap(${Number(l.id)}, ${Number(l.lat)}, ${Number(l.lon)})" class="text-[10px] bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded text-slate-600 mb-2 font-semibold">Zobrazit na mapě</button><div id="archiveMap-${Number(l.id)}" class="w-full h-32 rounded mb-2 hidden z-0 relative border border-slate-200"></div>` : ''}
-                    <div class="mt-3 bg-slate-50 p-2 rounded border border-slate-100 flex items-center justify-between">
-                        <div class="w-1/2"><div class="text-[10px] font-bold text-slate-500 uppercase mb-1">Chuťový Profil</div></div>
-                        <div class="w-1/2 flex justify-end">${generateRadarChart(bVal, aVal, sVal, bdVal)}</div>
-                    </div>
-                    ${l.notes ? `<div class="mt-2 text-sm text-slate-600 italic px-1">"${escapeHtml(l.notes)}"</div>` : ''}
-                    <div class="mt-4 flex justify-between items-center text-xs text-slate-400 border-t pt-2">
-                        <span>${escapeHtml(l.date)}</span>
-                        <div class="flex gap-2">
-                            <button onclick="openEditConsumed(${Number(l.id)})" class="text-blue-600 font-semibold px-2 py-1 rounded bg-blue-50">✏️ Upravit</button>
-                            <button onclick="deleteConsumed(${Number(l.id)})" class="text-rose-500 font-semibold px-2 py-1 rounded bg-rose-50">🗑️</button>
-                        </div>
-                    </div>
-                </div>`;
-            });
-        }
-
-        function openEditConsumed(id) {
-            const c = consumed.find(x => x.id === id); if(!c) return;
-            document.getElementById('econsId').value = c.id;
-            document.getElementById('econsType').value = c.type || '';
-            document.getElementById('econsLocation').value = c.location || '';
-            document.getElementById('econsBitter').value = c.bitter ?? 5;
-            document.getElementById('econsAcid').value = c.acid ?? 5;
-            document.getElementById('econsSweet').value = c.sweet ?? 5;
-            document.getElementById('econsBody').value = c.body ?? 5;
-            document.getElementById('econsSatisfaction').value = c.satisfaction ?? 50;
-            document.getElementById('econsNotes').value = c.notes || '';
-            document.getElementById('editConsumedModal').classList.replace('modal-hidden', 'modal-visible');
-        }
-
-        function saveEditConsumed() {
-            const id = parseInt(document.getElementById('econsId').value);
-            const idx = consumed.findIndex(c => c.id === id);
-            if(idx > -1) {
-                consumed[idx].type = document.getElementById('econsType').value;
-                consumed[idx].location = document.getElementById('econsLocation').value;
-                consumed[idx].bitter = parseInt(document.getElementById('econsBitter').value);
-                consumed[idx].acid = parseInt(document.getElementById('econsAcid').value);
-                consumed[idx].sweet = parseInt(document.getElementById('econsSweet').value);
-                consumed[idx].body = parseInt(document.getElementById('econsBody').value);
-                consumed[idx].satisfaction = parseInt(document.getElementById('econsSatisfaction').value);
-                consumed[idx].notes = document.getElementById('econsNotes').value;
-                // Sync to community if a firebaseKey exists
-                if(consumed[idx].firebaseKey) {
-                    const upd = { type: consumed[idx].type, location: consumed[idx].location, bitter: consumed[idx].bitter, acid: consumed[idx].acid, sweet: consumed[idx].sweet, body: consumed[idx].body, satisfaction: consumed[idx].satisfaction, notes: consumed[idx].notes };
-                    db.ref('community_consumed/' + consumed[idx].firebaseKey).update(upd).catch(err => handleDbError('Aktualizace komunitního záznamu', err));
-                }
-                saveDb('consumed');
-                document.getElementById('editConsumedModal').classList.replace('modal-visible', 'modal-hidden');
-                renderConsumed();
-            }
-        }
-
-        function deleteConsumed(id) {
-            if(!confirm('Smazat tento záznam?')) return;
-            const idx = consumed.findIndex(c => c.id === id);
-            if(idx > -1) {
-                if(consumed[idx].firebaseKey) {
-                    db.ref('community_consumed/' + consumed[idx].firebaseKey).remove().catch(err => handleDbError('Smazání z komunity', err));
-                    db.ref('community_likes/' + consumed[idx].firebaseKey).remove().catch(() => {});
-                }
-                consumed.splice(idx, 1);
-                saveDb('consumed');
-                renderConsumed(); renderHomeFeed(); renderHomeStats();
-            }
-        }
-
-        function toggleLike(fbKey) {
-            if(!currentUid) return;
-            const ref = db.ref('community_likes/' + fbKey + '/' + currentUid);
-            ref.once('value').then(snap => {
-                if(snap.exists()) return ref.remove();
-                return ref.set(true);
-            }).catch(err => handleDbError('Hodnocení příspěvku', err));
-        }
-
-        // --- STATISTIKY ---
-        function renderHomeStats() {
-            const el = document.getElementById('homeStats'); if(!el) return;
-            const now = new Date();
-            const weekAgo = now.getTime() - 7 * 24 * 60 * 60 * 1000;
-
-            const brewsThisWeek = brews.filter(b => parseCzechDate(b.date, b.timestamp || b.id) >= weekAgo).length;
-            const consumedThisWeek = consumed.filter(c => parseCzechDate(c.date, c.timestamp || c.id) >= weekAgo).length;
-            const totalAll = brews.length + consumed.length;
-
-            // Nejčastější metoda
-            const methodCount = {};
-            brews.forEach(b => { if(b.method) methodCount[b.method] = (methodCount[b.method]||0)+1; });
-            const topMethod = Object.keys(methodCount).sort((a,b)=>methodCount[b]-methodCount[a])[0] || null;
-
-            // Nejčastější káva
-            const coffeeCount = {};
-            brews.forEach(b => {
-                const c = coffees.find(x => x.id === b.coffeeId);
-                if(c) coffeeCount[c.name] = (coffeeCount[c.name]||0)+1;
-            });
-            const topCoffee = Object.keys(coffeeCount).sort((a,b)=>coffeeCount[b]-coffeeCount[a])[0] || null;
-
-            // Průměrná spokojenost
-            const allEntries = [...brews, ...consumed].filter(e => e.satisfaction != null);
-            const avgSat = allEntries.length ? Math.round(allEntries.reduce((s,e)=>s+e.satisfaction,0)/allEntries.length) : null;
-
-            if(totalAll === 0) { el.innerHTML = '<div class="text-center text-slate-400 text-sm py-2">Přidejte první záznam a uvidíte statistiky.</div>'; return; }
-
-            el.innerHTML = `
-                <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">📊 Váš týden v číslech</div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div class="bg-amber-50 rounded-xl p-3 text-center">
-                        <div class="text-2xl font-black text-amber-700">${brewsThisWeek}</div>
-                        <div class="text-[10px] text-amber-600 font-bold uppercase">Příprav doma</div>
-                    </div>
-                    <div class="bg-blue-50 rounded-xl p-3 text-center">
-                        <div class="text-2xl font-black text-blue-600">${consumedThisWeek}</div>
-                        <div class="text-[10px] text-blue-500 font-bold uppercase">Káv venku</div>
-                    </div>
-                    ${avgSat !== null ? `<div class="bg-emerald-50 rounded-xl p-3 text-center">
-                        <div class="text-2xl font-black text-emerald-600">${avgSat}%</div>
-                        <div class="text-[10px] text-emerald-500 font-bold uppercase">Průměr. spokojenost</div>
-                    </div>` : ''}
-                    <div class="bg-slate-50 rounded-xl p-3 text-center">
-                        <div class="text-2xl font-black text-slate-600">${totalAll}</div>
-                        <div class="text-[10px] text-slate-500 font-bold uppercase">Záznamů celkem</div>
-                    </div>
-                </div>
-                ${topMethod ? `<div class="mt-3 text-xs text-slate-500">☕ Oblíbená metoda: <strong class="text-slate-700">${escapeHtml(topMethod)}</strong></div>` : ''}
-                ${topCoffee ? `<div class="text-xs text-slate-500 mt-1">🫘 Nejčastější káva: <strong class="text-slate-700">${escapeHtml(topCoffee)}</strong></div>` : ''}
-            `;
-        }
-
-        checkAuth();
-
-        // --- SERVICE WORKER (PWA) ---
+        window.KD.init();
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('./sw.js').catch(() => {});

@@ -35,6 +35,14 @@
           ".write": "auth != null && auth.uid == $uid"
         }
       }
+    },
+    "community_comments": {
+      ".read": "auth != null",
+      "$postKey": {
+        "$commentId": {
+          ".write": "auth != null && (!data.exists() || data.child('authorUid').val() == auth.uid)"
+        }
+      }
     }
   }
 }
