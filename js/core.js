@@ -214,10 +214,10 @@
             return;
         }
         const styleMap = {
-            success: 'background-color: var(--kd-botanical); color: #FFFFFF; border-color: transparent;',
+            success: 'background-color: var(--kd-positive); color: #FFFFFF; border-color: transparent;',
             error: 'background-color: var(--kd-danger); color: #FFFFFF; border-color: transparent;',
             warning: 'background-color: var(--kd-accent); color: #FFFFFF; border-color: transparent;',
-            info: 'background-color: var(--kd-text); color: var(--kd-bg); border-color: var(--kd-border);'
+            info: 'background-color: var(--kd-primary); color: var(--kd-primary-fg); border-color: var(--kd-border);'
         };
         const iconMap = {
             success: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
@@ -226,7 +226,7 @@
             info: '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/></svg>'
         };
         const toast = document.createElement('div');
-        toast.className = 'kd-toast pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-lg border text-xs font-semibold max-w-sm';
+        toast.className = 'kd-toast pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-lg border kd-meta font-medium max-w-sm';
         toast.setAttribute('style', styleMap[type] || styleMap.info);
         toast.innerHTML = `<span class="shrink-0 flex items-center">${iconMap[type] || iconMap.info}</span><span class="leading-snug">${escapeHtml(msg)}</span>`;
         container.appendChild(toast);
@@ -267,13 +267,13 @@
         if (!badge) return;
         if (hasDbPermissionError) {
             badge.textContent = 'Chyba DB';
-            badge.className = 'kd-pill kd-pill-danger';
+            badge.className = 'kd-meta font-medium kd-danger-text whitespace-nowrap';
         } else if (isDbConnected) {
-            badge.textContent = 'Online';
-            badge.className = 'hidden sm:inline-flex kd-pill kd-pill-botanical';
+            badge.textContent = '';
+            badge.className = 'hidden';
         } else {
             badge.textContent = 'Offline';
-            badge.className = 'kd-pill kd-pill-muted';
+            badge.className = 'kd-meta font-medium kd-muted whitespace-nowrap';
         }
     }
 
@@ -569,7 +569,7 @@
         }
         const metaTheme = document.querySelector('meta[name="theme-color"]');
         if (metaTheme) {
-            metaTheme.setAttribute('content', isDark ? '#14110F' : '#F7F5F0');
+            metaTheme.setAttribute('content', isDark ? '#121211' : '#F6F6F3');
         }
     }
 
@@ -605,7 +605,7 @@
         if (headerTitle) headerTitle.innerText = VIEW_TITLES[view];
 
         const navTarget = view === 'roasters' ? 'coffees' : (view === 'consumed' ? 'archive' : view);
-        document.querySelectorAll('#bottomNav [data-view]').forEach(btn => {
+        document.querySelectorAll('#desktopNav [data-view], #bottomNav [data-view]').forEach(btn => {
             btn.classList.toggle('nav-active', btn.dataset.view === navTarget);
         });
 
@@ -644,7 +644,10 @@
         document.getElementById('cancelRegisterBtn')?.classList.add('hidden');
         document.getElementById('resetPasswordBtn')?.classList.remove('hidden');
         const regBtn = document.getElementById('registerBtn');
-        if (regBtn) regBtn.innerText = 'Založit účet';
+        if (regBtn) {
+            regBtn.className = 'kd-meta font-medium kd-muted hover:kd-text transition-colors';
+            regBtn.innerText = 'Nemáte účet? Založit účet';
+        }
     }
 
     function submitLogin() {
@@ -666,7 +669,10 @@
             document.getElementById('resetPasswordBtn')?.classList.add('hidden');
             document.getElementById('cancelRegisterBtn')?.classList.remove('hidden');
             const regBtn = document.getElementById('registerBtn');
-            if (regBtn) regBtn.innerText = 'Dokončit registraci';
+            if (regBtn) {
+                regBtn.className = 'kd-btn kd-btn-primary w-full font-semibold py-3 rounded-xl kd-body';
+                regBtn.innerText = 'Dokončit registraci';
+            }
             document.getElementById('loginNickname')?.focus();
             return;
         }
@@ -685,7 +691,7 @@
                 return cred.user.updateProfile({ displayName: nick }).then(() => {
                     return cred.user.sendEmailVerification().catch(() => {});
                 }).then(() => {
-                    alert('Registrace úspěšná! Poslali jsme vám ověřovací e-mail. Prosím, klikněte na odkaz v e-mailu a poté se přihlaste.');
+                    alert('Účet je založený. Poslali jsme vám ověřovací e-mail, potvrďte v něm odkaz a pak se přihlaste.');
                     isRegistering = false;
                     return auth.signOut();
                 }).then(() => {
@@ -754,7 +760,7 @@
 
     function handleSettingsError(err) {
         if (err && err.code === 'auth/requires-recent-login') {
-            showToast('Pro tuto změnu se prosím odhlaste a znovu přihlaste.', 'warning');
+            showToast('Pro tuto změnu se nejdřív odhlaste a znovu přihlaste.', 'warning');
         } else {
             showToast('Chyba: ' + (err && err.message ? err.message : err), 'error');
         }
@@ -770,7 +776,7 @@
         auth.currentUser.updateProfile({ displayName: n }).then(() => {
             db.ref('userProfiles/' + currentUid).set({ username: n }).catch(err => handleDbError('Uložení přezdívky', err));
             updateProfileUi();
-            showToast('Přezdívka úspěšně změněna.', 'success');
+            showToast('Přezdívka byla změněna.', 'success');
         }).catch(handleSettingsError);
     }
 
@@ -798,7 +804,7 @@
         auth.currentUser.updatePassword(p).then(() => {
             const passEl = document.getElementById('setPassword');
             if (passEl) passEl.value = '';
-            showToast('Heslo úspěšně změněno.', 'success');
+            showToast('Heslo bylo změněno.', 'success');
         }).catch(handleSettingsError);
     }
 
@@ -817,7 +823,7 @@
     function exportDataJson() {
         const payload = {
             app: 'Kávový Deník',
-            version: '13.0',
+            version: '16.0',
             exportedAt: new Date().toISOString(),
             coffees: state.coffees,
             brews: state.brews,
@@ -921,7 +927,7 @@
                 if (totalAdded > 0) {
                     showToast(`Import dokončen: +${addedCoffees} káv, +${addedBrews} extrakcí, +${addedConsumed} káv venku, +${addedMethods} metod.`, 'success');
                 } else {
-                    showToast('Všechny záznamy ze zálohy již v účtu existují.', 'info');
+                    showToast('Všechny záznamy ze zálohy už v účtu jsou.', 'info');
                 }
             } catch (err) {
                 showToast('Import selhal: ' + (err && err.message ? err.message : err), 'error');
@@ -935,7 +941,7 @@
         const user = auth.currentUser;
         if (!user || !currentUid) return;
         if (!confirm('Opravdu chcete trvale smazat svůj účet a všechna svá data (kávy, extrakce, kavárny)?')) return;
-        if (!confirm('Tato akce je zcela nevratná! Potvrdit trvalé smazání účtu?')) return;
+        if (!confirm('Tato akce nejde vrátit. Opravdu chcete účet trvale smazat?')) return;
 
         const uid = currentUid;
         try {
@@ -962,7 +968,7 @@
             resendBtn.addEventListener('click', () => {
                 if (!auth.currentUser) return;
                 auth.currentUser.sendEmailVerification()
-                    .then(() => showToast('Ověřovací e-mail byl znovu odeslán. Zkontrolujte schránku i Spam.', 'success'))
+                    .then(() => showToast('Ověřovací e-mail jsme poslali znovu. Zkontrolujte schránku i spam.', 'success'))
                     .catch(err => showToast('Chyba odeslání e-mailu: ' + err.message, 'error'));
             });
         }
@@ -978,7 +984,7 @@
                 return;
             }
             auth.sendPasswordResetEmail(e)
-                .then(() => showToast('Odkaz pro obnovení hesla byl odeslán na váš e-mail.', 'success'))
+                .then(() => showToast('Odkaz na obnovení hesla jsme poslali na váš e-mail.', 'success'))
                 .catch(err => showToast('Chyba při obnovení hesla: ' + err.message, 'error'));
         });
 

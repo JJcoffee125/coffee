@@ -1,13 +1,13 @@
-const CACHE_NAME = 'kavovy-denik-v5';
+const CACHE_NAME = 'kavovy-denik-v7';
 const STATIC_ASSETS = [
   './index.html',
-  './styles.css?v=14',
-  './manifest.json?v=14',
-  './js/core.js?v=14',
-  './js/prep.js?v=14',
-  './js/beans.js?v=14',
-  './js/archive.js?v=14',
-  './js/community.js?v=14',
+  './styles.css?v=16',
+  './manifest.json?v=16',
+  './js/core.js?v=16',
+  './js/prep.js?v=16',
+  './js/beans.js?v=16',
+  './js/archive.js?v=16',
+  './js/community.js?v=16',
   'https://cdn.tailwindcss.com',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
@@ -15,13 +15,13 @@ const STATIC_ASSETS = [
 
 const LOCAL_PRECACHE = [
   './index.html',
-  './styles.css?v=14',
-  './manifest.json?v=14',
-  './js/core.js?v=14',
-  './js/prep.js?v=14',
-  './js/beans.js?v=14',
-  './js/archive.js?v=14',
-  './js/community.js?v=14'
+  './styles.css?v=16',
+  './manifest.json?v=16',
+  './js/core.js?v=16',
+  './js/prep.js?v=16',
+  './js/beans.js?v=16',
+  './js/archive.js?v=16',
+  './js/community.js?v=16'
 ];
 
 // Install: cache critical app shell assets with no-cache revalidation

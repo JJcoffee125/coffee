@@ -10,7 +10,7 @@
             time: 210,
             grind: 'střední (jako krystalový cukr)',
             temp: 94,
-            note: 'Nezapomeňte na fázi bloomingu po dobu 30–45 s a krouživý pohyb při nalévání.',
+            note: 'Začněte bloomingem na 30 až 45 s a vodu nalévejte krouživým pohybem.',
             steps: [
                 { startSec: 0, endSec: 45, label: 'Blooming (rovnoměrně navlhčit a zakroužit)', waterPct: 0.20 },
                 { startSec: 45, endSec: 90, label: '1. hlavní nálev', waterPct: 0.60 },
@@ -24,7 +24,7 @@
             time: 270,
             grind: 'středně hrubé (hrubší než V60)',
             temp: 94,
-            note: 'Silnější papírový filtr vyžaduje důkladné propláchnutí horkou vodou předem.',
+            note: 'Silnější papírový filtr předem důkladně propláchněte horkou vodou.',
             steps: [
                 { startSec: 0, endSec: 45, label: 'Blooming (navlhčit celou dávku)', waterPct: 0.15 },
                 { startSec: 45, endSec: 120, label: '1. pomalý krouživý nálev', waterPct: 0.55 },
@@ -38,7 +38,7 @@
             time: 195,
             grind: 'střední (krystalový cukr)',
             temp: 93,
-            note: 'Ploché dno zajišťuje rovnoměrnou extrakci – nalévejte v menších pulzech.',
+            note: 'Ploché dno pomáhá rovnoměrné extrakci. Vodu nalévejte v menších pulzech.',
             steps: [
                 { startSec: 0, endSec: 40, label: 'Blooming', waterPct: 0.20 },
                 { startSec: 40, endSec: 85, label: '1. pulzní nálev', waterPct: 0.55 },
@@ -52,7 +52,7 @@
             time: 210,
             grind: 'střední až středně hrubé',
             temp: 94,
-            note: 'Kombinace imerze a filtrace – po louhování položte na hrnek a nechte protéct.',
+            note: 'Kombinuje louhování a filtraci. Po vylouhování dripper položte na hrnek a nechte kávu protéct.',
             steps: [
                 { startSec: 0, endSec: 20, label: 'Zalít celou dávku vody', waterPct: 1.00 },
                 { startSec: 20, endSec: 120, label: 'Louhování pod víčkem', waterPct: 1.00 },
@@ -102,7 +102,7 @@
             time: 30,
             grind: 'velmi jemné (jako hladká mouka)',
             temp: 93,
-            note: 'Cílový čas extrakce 25–32 s od prvních kapek nebo spuštění čerpadla.'
+            note: 'Cílový čas extrakce je 25 až 32 s od prvních kapek nebo spuštění čerpadla.'
         },
         'Cold Brew': {
             dose: 60,
@@ -110,7 +110,7 @@
             time: 0,
             grind: 'velmi hrubé',
             temp: 20,
-            note: 'Louhujte 12–16 hodin v lednici, poté přefiltrujte přes papírový filtr.'
+            note: 'Louhujte 12 až 16 hodin v lednici a pak přefiltrujte přes papírový filtr.'
         },
         'Džezva': {
             dose: 10,
@@ -317,18 +317,18 @@
                     : 'pourover-step-idle';
 
             const waterBadge = targetGrams !== null
-                ? `<span class="text-xs font-bold kd-num whitespace-nowrap ${isActive ? 'kd-accent-text' : (isDone ? 'kd-botanical-text' : 'kd-text')}">${targetGrams} g${pctLabel ? ` (${pctLabel})` : ''}</span>`
+                ? `<span class="kd-meta font-semibold kd-num whitespace-nowrap ${isActive ? 'kd-accent-text' : (isDone ? 'kd-muted' : 'kd-text')}">${targetGrams} g${pctLabel ? ` (${pctLabel})` : ''}</span>`
                 : '';
 
             return `
-            <div data-step-index="${idx}" data-active="${isActive ? 'true' : 'false'}" class="pourover-step ${stateClass} px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2">
+            <div data-step-index="${idx}" data-active="${isActive ? 'true' : 'false'}" class="pourover-step ${stateClass} px-3.5 py-2.5 rounded-r-xl flex items-center justify-between gap-2">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <span class="text-xs font-bold kd-num kd-muted">${formatSec(step.startSec)}–${formatSec(step.endSec)}</span>
-                        <span data-step-badge class="${isActive ? '' : 'hidden '}kd-pill kd-pill-accent">Právě teď</span>
-                        <span data-step-done class="${isDone ? '' : 'hidden '}text-xs font-bold kd-botanical-text">Hotovo</span>
+                        <span class="kd-meta font-semibold kd-num kd-muted">${formatSec(step.startSec)}–${formatSec(step.endSec)}</span>
+                        <span data-step-badge class="${isActive ? '' : 'hidden '}kd-meta font-semibold kd-accent-text">Aktivní</span>
+                        <span data-step-done class="${isDone ? '' : 'hidden '}kd-meta kd-muted">Hotovo</span>
                     </div>
-                    <div class="text-xs font-semibold mt-0.5">${esc(step.label)}</div>
+                    <div class="kd-body font-medium mt-0.5">${esc(step.label)}</div>
                 </div>
                 ${waterBadge}
             </div>`;
@@ -436,7 +436,7 @@
         if (customNames.length) {
             html += '<optgroup label="Vlastní metody">';
             customNames.forEach(name => {
-                html += `<option value="${esc(name)}">${esc(name)} ★</option>`;
+                html += `<option value="${esc(name)}">${esc(name)}</option>`;
             });
             html += '</optgroup>';
         }
@@ -515,7 +515,7 @@
             return;
         }
         if (BUILTIN_METHODS[name]) {
-            KD.showToast?.('Tento název patří vestavěné metodě. Zvolte prosím jiný.', 'error');
+            KD.showToast?.('Tento název už patří základní metodě. Zvolte jiný.', 'error');
             return;
         }
         if (isNaN(dose) || dose <= 0 || isNaN(ratioVal) || ratioVal <= 0) {
@@ -583,9 +583,27 @@
         const ring = el('timerProgressRing');
         if (ring) {
             const targetSec = parseInt(el('targetTime')?.value || '0', 10) || 0;
-            const circumference = 490.09;
+            const circumference = 515.22;
             const progress = targetSec > 0 ? Math.min(1, Math.max(0, (ms / 1000) / targetSec)) : 0;
             ring.setAttribute('stroke-dashoffset', String(circumference * (1 - progress)));
+        }
+    }
+
+    function syncTimerControls() {
+        const startBtn = el('startBtn');
+        const stopBtn = el('stopBtn');
+        const triggerBtn = el('triggerModalBtn');
+        if (startBtn) {
+            startBtn.classList.toggle('hidden', running);
+            startBtn.textContent = elapsedMs > 0 ? 'Pokračovat' : 'Spustit';
+        }
+        if (stopBtn) {
+            stopBtn.classList.toggle('hidden', !running);
+        }
+        if (triggerBtn) {
+            const hasElapsed = elapsedMs > 0;
+            triggerBtn.classList.toggle('kd-btn-primary', hasElapsed);
+            triggerBtn.classList.toggle('kd-btn-soft', !hasElapsed);
         }
     }
 
@@ -611,6 +629,7 @@
         startTime = Date.now() - (elapsedMs || 0);
         running = true;
         autoStopped = false;
+        syncTimerControls();
         timerInterval = setInterval(updateTime, 50);
         updateStepHighlight(elapsedMs / 1000, true);
     }
@@ -620,6 +639,7 @@
         clearInterval(timerInterval);
         timerInterval = null;
         running = false;
+        syncTimerControls();
     }
 
     function resetTimer() {
@@ -628,32 +648,29 @@
         autoStopped = false;
         lastStepIndex = -1;
         updateTimerDisplay(0);
+        syncTimerControls();
         renderPourOverGuide();
     }
 
     function updateSatisfactionVisuals(val) {
-        const slider = el('sliderSatisfaction');
         const badge = el('satEmoji');
         const num = Number(val);
-        if (slider) {
-            slider.style.accentColor = num >= 70 ? 'var(--kd-botanical)' : (num <= 30 ? 'var(--kd-danger)' : 'var(--kd-accent)');
-        }
         if (badge) {
             if (num >= 80) {
                 badge.innerText = 'Výborné';
-                badge.className = 'kd-pill kd-pill-botanical';
+                badge.className = 'kd-meta font-medium kd-positive-text';
             } else if (num >= 60) {
                 badge.innerText = 'Dobré';
-                badge.className = 'kd-pill kd-pill-botanical';
+                badge.className = 'kd-meta font-medium kd-positive-text';
             } else if (num >= 40) {
                 badge.innerText = 'V normě';
-                badge.className = 'kd-pill kd-pill-muted';
+                badge.className = 'kd-meta font-medium kd-muted';
             } else if (num >= 20) {
                 badge.innerText = 'Slabší';
-                badge.className = 'kd-pill kd-pill-accent';
+                badge.className = 'kd-meta font-medium kd-accent-text';
             } else {
                 badge.innerText = 'Nezdařené';
-                badge.className = 'kd-pill kd-pill-danger';
+                badge.className = 'kd-meta font-medium kd-danger-text';
             }
         }
     }
@@ -682,7 +699,7 @@
 
         if (bitter >= 7 && (overTime || acid <= 4)) {
             const tempHint = !isNaN(temp) && temp >= 93 ? ` a snížit teplotu vody na ${Math.round(temp - 2)} °C` : '';
-            tips.push(`Přeextrakce (${overTime ? 'delší čas než cíl a ' : ''}vyšší hořkost): příště zvolte hrubší mletí${tempHint}.`);
+            tips.push(`Přeextrakce (${overTime ? 'delší čas a ' : ''}vyšší hořkost). Příště zkuste hrubší mletí${tempHint}.`);
             if (body <= 4) {
                 tips.push('Nižší tělo s hořkostí může značit kanálkování. Pohlídejte rovnoměrné zalití nebo distribuci.');
             }
@@ -694,7 +711,7 @@
             title = 'Silnější extrakce';
         } else if (acid >= 7 && sweet <= 4 && (underTime || body <= 4)) {
             const tempHint = !isNaN(temp) && temp <= 92 ? ` nebo zvýšit teplotu vody na ${Math.round(temp + 2)} °C` : '';
-            tips.push(`Podextrakce (${underTime ? 'rychlý průtok, ' : ''}výrazná acidita a nízká sladkost): zkuste jemnější mletí, delší extrakci${tempHint}.`);
+            tips.push(`Podextrakce (${underTime ? 'rychlý průtok, ' : ''}výrazná acidita a nízká sladkost). Zkuste jemnější mletí nebo delší extrakci${tempHint}.`);
             toneClass = 'kd-advice-neutral';
             title = 'Možná podextrakce';
         } else if (acid >= 7 && sweet <= 5) {
@@ -705,29 +722,29 @@
         } else if (body >= 8 && bitter >= 6 && sweet <= 5) {
             tips.push('Velmi hutné tělo s hořkým dozvukem. U filtru zkuste hrubší mletí a mírně širší poměr vody.');
         } else if (overTime) {
-            tips.push(`Extrakce trvala déle (${Math.round(curSec)} s vs cíl ${targetSec} s). Pokud chutná skvěle, uložte si nový čas; jinak zkuste o klik hrubší mletí.`);
+            tips.push(`Extrakce trvala déle (${Math.round(curSec)} s místo cílových ${targetSec} s). Pokud vám káva chutná, upravte si cílový čas; jinak zkuste o klik hrubší mletí.`);
         } else if (underTime) {
-            tips.push(`Extrakce proběhla rychleji (${Math.round(curSec)} s vs cíl ${targetSec} s). Pro plnější sladkost příště zkuste jemnější mletí.`);
+            tips.push(`Extrakce byla rychlejší (${Math.round(curSec)} s místo cílových ${targetSec} s). Pro větší sladkost příště zkuste jemnější mletí.`);
         } else if (sat >= 70 && sweet >= 6 && bitter <= 6) {
-            tips.push('Skvěle vyvážený recept. Sladkost a čistota chuti jsou v harmonii, tento recept si určitě uložte.');
+            tips.push('Vyvážený recept s dobrou sladkostí a čistou chutí. Tenhle si uložte.');
             toneClass = 'kd-advice-good';
-            title = 'Skvělá extrakce';
+            title = 'Povedená extrakce';
         } else {
-            tips.push('Vyvážený profil. Pro další doladění zkuste posunout mletí o jeden jemný krok nebo upravit poměr o ±0.5.');
+            tips.push('Vyvážený profil. Pokud chcete recept dál ladit, posuňte mletí o jeden krok nebo upravte poměr o 0,5.');
             toneClass = 'kd-advice-good';
         }
 
         if (tips.length < 2) {
             if (method === 'Espresso' && (overTime || underTime)) {
-                tips.push('U espressa sledujte první kapky kolem 5–7 s a rovnoměrnou distribuci před tampováním.');
+                tips.push('U espressa sledujte první kapky kolem 5 až 7 s a rovnoměrnou distribuci před tampováním.');
             } else if ((method === 'Hario V60' || method === 'Chemex' || method === 'Kalita Wave') && underTime) {
-                tips.push('U filtru nalévejte pomaleji v menších kruzích a hlídejte 40–45s blooming.');
+                tips.push('U filtru nalévejte pomaleji v menších kruzích a držte blooming kolem 40 až 45 s.');
             }
         }
 
-        box.className = `p-3.5 rounded-xl border text-xs leading-relaxed ${toneClass}`;
-        box.innerHTML = `<div class="font-bold mb-1">${esc(title)}</div>` +
-            tips.slice(0, 2).map(t => `<div>• ${esc(t)}</div>`).join('');
+        box.className = `p-3.5 rounded-r-xl kd-meta leading-relaxed space-y-1 ${toneClass}`;
+        box.innerHTML = `<div class="font-semibold">${esc(title)}</div>` +
+            tips.slice(0, 2).map(t => `<p>${esc(t)}</p>`).join('');
     }
 
     function syncRatingSliders() {
@@ -741,7 +758,7 @@
     function openRatingModal() {
         if (running) stopTimer();
         if (!el('coffeeSelect')?.value) {
-            KD.showToast?.('Vyberte nejprve kávu!', 'error');
+            KD.showToast?.('Vyberte nejprve kávu.', 'error');
             return;
         }
         syncRatingSliders();
@@ -776,7 +793,7 @@
     function handleSaveFinalBrew() {
         const coffeeVal = el('coffeeSelect')?.value;
         if (!coffeeVal) {
-            KD.showToast?.('Vyberte nejprve kávu!', 'error');
+            KD.showToast?.('Vyberte nejprve kávu.', 'error');
             return;
         }
 
@@ -868,9 +885,9 @@
         KD.notifyChange?.();
 
         if (stockFinishedNow && selectedCoffee) {
-            KD.showToast?.(`Extrakce uložena! Zrno "${selectedCoffee.name}" bylo označeno jako dopité.`, 'success');
+            KD.showToast?.(`Extrakce uložena. Zrno "${selectedCoffee.name}" je označené jako dopité.`, 'success');
         } else {
-            KD.showToast?.('Extrakce uložena do archivu!', 'success');
+            KD.showToast?.('Extrakce uložena do deníku.', 'success');
         }
 
         KD.switchView?.('archive');
@@ -962,9 +979,9 @@
         renderPourOverGuide();
 
         if (matchedCoffee) {
-            KD.showToast?.(`Recept (${brew.method || 'příprava'}) načten do přípravy!`, 'success');
+            KD.showToast?.(`Recept (${brew.method || 'příprava'}) je načtený v přípravě.`, 'success');
         } else {
-            KD.showToast?.('Recept načten – vyberte prosím vlastní zrno ze seznamu.', 'info');
+            KD.showToast?.('Recept je načtený. Vyberte vlastní zrno ze seznamu.', 'info');
         }
     }
 
@@ -1055,6 +1072,7 @@
         });
 
         syncRatingSliders();
+        syncTimerControls();
     }
 
     function startBrewWithCoffee(coffeeId) {

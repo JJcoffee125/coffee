@@ -1,11 +1,11 @@
 {
   "name": "Kávový Deník",
   "short_name": "Kávový Deník",
-  "description": "Osobní deník pro nadšené kávičkáře – extrakce, kavárny, komunita.",
+  "description": "Osobní deník pro domácí přípravu kávy, záznamy z kaváren a sdílení receptů.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#14110F",
-  "theme_color": "#F7F5F0",
+  "background_color": "#121211",
+  "theme_color": "#F6F6F3",
   "orientation": "portrait",
   "icons": [
     {

@@ -85,24 +85,24 @@
         if (days < 0) {
             return {
                 label: `Praženo za ${Math.abs(days)} d`,
-                badgeClass: 'kd-pill kd-pill-accent'
+                toneClass: 'kd-accent-text'
             };
         }
         if (days >= 5 && days <= 30) {
             return {
                 label: `${days} dní od pražení`,
-                badgeClass: 'kd-pill kd-pill-botanical'
+                toneClass: 'kd-positive-text'
             };
         }
         if (days < 5 || days <= 60) {
             return {
                 label: `${days} dní od pražení`,
-                badgeClass: 'kd-pill kd-pill-accent'
+                toneClass: 'kd-accent-text'
             };
         }
         return {
             label: `${days} dní od pražení`,
-            badgeClass: 'kd-pill kd-pill-muted'
+            toneClass: 'kd-muted'
         };
     }
 
@@ -134,7 +134,7 @@
                 previewEl.src = safeUrl;
                 previewEl.classList.remove('hidden');
             } else {
-                previewEl.innerHTML = `<img src="${esc(safeUrl)}" alt="Náhled zrna" class="w-full h-36 object-cover rounded-lg border border-slate-200">`;
+                previewEl.innerHTML = `<img src="${esc(safeUrl)}" alt="Náhled zrna" class="w-full h-36 object-cover rounded-lg border kd-divider">`;
                 previewEl.classList.remove('hidden');
             }
         } else if (previewEl.tagName === 'IMG') {
@@ -234,7 +234,7 @@
         const roaster = (roasterEl?.value || '').trim();
 
         if (!name || !roaster) {
-            KD.showToast?.('Zadejte název kávy a vyberte pražírnu!', 'error');
+            KD.showToast?.('Zadejte název kávy a vyberte pražírnu.', 'error');
             return;
         }
 
@@ -385,7 +385,7 @@
 
         const coffees = getCoffees();
         if (!coffees.length) {
-            list.innerHTML = '<div class="kd-card p-6 text-center text-sm kd-muted">Zatím nemáte uloženou žádnou kávu. Klikněte na Přidat zrno výše.</div>';
+            list.innerHTML = '<div class="kd-card p-6 text-center kd-body kd-muted">Zatím nemáte uloženou žádnou kávu. Klikněte na Přidat zrno výše.</div>';
             return;
         }
 
@@ -406,7 +406,7 @@
         });
 
         if (!filtered.length) {
-            list.innerHTML = '<div class="kd-card p-6 text-center text-sm kd-muted">Žádná káva neodpovídá zvolenému filtru.</div>';
+            list.innerHTML = '<div class="kd-card p-6 text-center kd-body kd-muted">Žádná káva neodpovídá zvolenému filtru.</div>';
             return;
         }
 
@@ -422,56 +422,55 @@
             const pct = hasWeight ? Math.min(100, Math.max(0, Math.round((remaining / weight) * 100))) : 0;
             const barStyle = pct === 0
                 ? 'background-color: var(--kd-muted);'
-                : (pct <= 25 ? 'background-color: var(--kd-accent);' : 'background-color: var(--kd-botanical);');
+                : (pct <= 25 ? 'background-color: var(--kd-accent);' : 'background-color: var(--kd-text);');
             const hasPhoto = typeof c.photo === 'string' && c.photo.startsWith('data:image/');
             const hasPrice = c.price !== null && c.price !== undefined && c.price !== '' && Number.isFinite(Number(c.price));
-            const bandColor = isFinished ? 'var(--kd-border)' : (pct <= 25 && hasWeight ? 'var(--kd-accent)' : 'var(--kd-botanical)');
+
+            const metaParts = [];
+            if (freshness) {
+                metaParts.push(`<span class="${freshness.toneClass}">${esc(freshness.label)}</span>`);
+            }
+            if (hasPrice) {
+                metaParts.push(`<span class="kd-num kd-muted">${esc(formatAmount(c.price))} Kč</span>`);
+            }
 
             return `
-            <div class="kd-card overflow-hidden flex ${isFinished ? 'opacity-75' : ''}">
-                <div class="w-1.5 shrink-0" style="background-color: ${bandColor};"></div>
-                <div class="p-4 flex-1 min-w-0 space-y-2.5">
-                    <div class="flex justify-between items-start gap-3">
-                        <div class="flex items-start gap-3 min-w-0 flex-1">
-                            ${hasPhoto ? `<img src="${esc(c.photo)}" alt="${esc(c.name)}" class="w-14 h-14 rounded-xl object-cover shrink-0 border kd-divider">` : ''}
-                            <div class="min-w-0 flex-1">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="kd-serif font-bold text-base leading-snug truncate">${esc(c.name)}</span>
-                                    ${isFinished ? '<span class="kd-pill kd-pill-muted">Dopito</span>' : ''}
-                                </div>
-                                <div class="text-xs kd-muted truncate mt-0.5">${esc(c.roaster || '-')}</div>
+            <div class="kd-card p-4 sm:p-5 space-y-3 ${isFinished ? 'opacity-70' : ''}">
+                <div class="flex justify-between items-start gap-3">
+                    <div class="flex items-start gap-3 min-w-0 flex-1">
+                        ${hasPhoto ? `<img src="${esc(c.photo)}" alt="${esc(c.name)}" class="w-14 h-14 rounded-xl object-cover shrink-0 border kd-divider">` : ''}
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-baseline gap-2 flex-wrap">
+                                <span class="text-[16px] font-semibold leading-snug truncate">${esc(c.name)}</span>
+                                ${isFinished ? '<span class="kd-meta kd-muted">· Dopito</span>' : ''}
                             </div>
+                            <div class="kd-meta kd-muted truncate mt-0.5">${esc(c.roaster || '-')}</div>
                         </div>
-                        ${!isFinished ? `<button type="button" onclick="KD.startBrewWithCoffee(${idNum})" class="kd-btn kd-btn-accent-soft shrink-0 px-3 py-1.5 rounded-xl font-semibold text-xs whitespace-nowrap">Uvařit</button>` : ''}
                     </div>
+                    ${!isFinished ? `<button type="button" onclick="KD.startBrewWithCoffee(${idNum})" class="kd-btn kd-btn-accent-soft shrink-0 px-3 py-1.5 rounded-lg font-medium kd-meta whitespace-nowrap">Uvařit</button>` : ''}
+                </div>
 
-                    ${(freshness || hasPrice) ? `
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        ${freshness ? `<span class="${freshness.badgeClass}">${esc(freshness.label)}</span>` : ''}
-                        ${hasPrice ? `<span class="kd-pill kd-pill-muted kd-num">${esc(formatAmount(c.price))} Kč</span>` : ''}
-                    </div>` : ''}
+                ${metaParts.length ? `
+                <div class="kd-meta flex flex-wrap items-center gap-x-2 gap-y-0.5">${metaParts.join('<span class="kd-muted">·</span>')}</div>` : ''}
 
-                    ${hasWeight ? `
-                    <div>
-                        <div class="flex items-center gap-2.5">
-                            <div class="flex-1 h-1.5 rounded-full overflow-hidden" style="background-color: var(--kd-surface-soft);">
-                                <div class="h-full rounded-full" style="width: ${pct}%; ${barStyle}"></div>
-                            </div>
-                            <span class="text-xs font-semibold kd-num kd-muted whitespace-nowrap">${esc(formatAmount(remaining))} / ${esc(formatAmount(weight))} g</span>
-                        </div>
-                    </div>` : ''}
-
-                    ${c.notes ? `<div class="text-xs kd-muted leading-relaxed">${esc(c.notes)}</div>` : ''}
-
-                    <div class="pt-2 border-t kd-divider flex items-center justify-end gap-1.5">
-                        <button type="button" onclick="KD.toggleCoffeeFinished(${idNum})" class="kd-btn kd-btn-soft px-2.5 py-1 rounded-lg font-semibold text-xs whitespace-nowrap" title="${isFinished ? 'Vrátit mezi aktivní kávy' : 'Označit jako dopité'}">${isFinished ? 'Obnovit' : 'Dopito'}</button>
-                        <button type="button" onclick="KD.openEditCoffee(${idNum})" class="kd-btn kd-btn-soft p-1.5 rounded-lg" title="Upravit kávu" aria-label="Upravit kávu">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                        </button>
-                        <button type="button" onclick="KD.deleteCoffee(${idNum})" class="kd-btn kd-btn-danger-soft p-1.5 rounded-lg" title="Smazat kávu" aria-label="Smazat kávu">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                        </button>
+                ${hasWeight ? `
+                <div class="flex items-center gap-3">
+                    <div class="flex-1 h-1 rounded-full overflow-hidden" style="background-color: var(--kd-surface-soft);">
+                        <div class="h-full rounded-full" style="width: ${pct}%; ${barStyle}"></div>
                     </div>
+                    <span class="kd-meta font-medium kd-num kd-muted whitespace-nowrap">${esc(formatAmount(remaining))} / ${esc(formatAmount(weight))} g</span>
+                </div>` : ''}
+
+                ${c.notes ? `<div class="kd-body kd-muted leading-relaxed">${esc(c.notes)}</div>` : ''}
+
+                <div class="pt-2.5 border-t kd-divider flex items-center justify-end gap-1.5">
+                    <button type="button" onclick="KD.toggleCoffeeFinished(${idNum})" class="kd-btn kd-btn-soft px-2.5 py-1 rounded-lg font-medium kd-meta whitespace-nowrap" title="${isFinished ? 'Vrátit mezi aktivní kávy' : 'Označit jako dopité'}">${isFinished ? 'Obnovit' : 'Dopito'}</button>
+                    <button type="button" onclick="KD.openEditCoffee(${idNum})" class="kd-btn kd-btn-ghost p-1.5 rounded-lg" title="Upravit kávu" aria-label="Upravit kávu">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                    </button>
+                    <button type="button" onclick="KD.deleteCoffee(${idNum})" class="kd-btn kd-btn-danger-soft p-1.5 rounded-lg" title="Smazat kávu" aria-label="Smazat kávu">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                    </button>
                 </div>
             </div>`;
         }).join('');
@@ -491,7 +490,7 @@
     }
 
     function deleteCoffee(id) {
-        if (!confirm('Smazat tuto kávu z číselníku?')) return;
+        if (!confirm('Smazat tuto kávu ze zásob?')) return;
         const coffees = getCoffees();
         const idx = coffees.findIndex(c => c.id === id);
         if (idx > -1) {
@@ -671,7 +670,7 @@
 
         const sorted = roastersWithAvg.sort((a, b) => b.avgRating - a.avgRating);
         if (!sorted.length) {
-            list.innerHTML = '<div class="kd-card p-6 text-center text-sm kd-muted">Zatím nejsou evidovány žádné pražírny.</div>';
+            list.innerHTML = '<div class="kd-card p-6 text-center kd-body kd-muted">Zatím tu nejsou žádné pražírny.</div>';
             return;
         }
 
@@ -680,26 +679,26 @@
             let stars = '';
             for (let i = 1; i <= 5; i++) {
                 const active = userRating >= i;
-                stars += `<button type="button" onclick="KD.rateRoaster(${Number(r.id)}, ${i})" aria-label="Hodnotit ${i} z 5" class="kd-btn p-1" style="color: ${active ? 'var(--kd-accent)' : 'var(--kd-border)'};"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>`;
+                stars += `<button type="button" onclick="KD.rateRoaster(${Number(r.id)}, ${i})" aria-label="Hodnotit ${i} z 5" class="kd-btn p-1" style="color: ${active ? 'var(--kd-accent)' : 'var(--kd-border-strong)'};"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>`;
             }
 
             return `
-            <div class="kd-card p-4 space-y-3">
+            <div class="kd-card p-4 sm:p-5 space-y-3">
                 <div class="flex justify-between items-start gap-3">
                     <div class="min-w-0">
-                        <div class="kd-serif font-bold text-base truncate">${esc(r.name)}</div>
-                        <div class="text-xs kd-muted mt-1 flex items-center gap-1">
+                        <div class="text-[16px] font-semibold truncate">${esc(r.name)}</div>
+                        <div class="kd-meta kd-muted mt-1 flex items-center gap-1">
                             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
                             <span class="truncate">${esc(r.location)}</span>
                         </div>
                     </div>
                     <div class="text-right shrink-0">
-                        <div class="kd-serif text-lg font-bold kd-num ${r.avgRating > 0 ? 'kd-accent-text' : 'kd-muted'}">${r.avgRating > 0 ? r.avgRating.toFixed(1) : '-'}</div>
-                        <div class="text-xs kd-muted kd-num">${r.count} hodnocení</div>
+                        <div class="text-[18px] font-semibold kd-num ${r.avgRating > 0 ? 'kd-accent-text' : 'kd-muted'}">${r.avgRating > 0 ? r.avgRating.toFixed(1) : '-'}</div>
+                        <div class="kd-meta kd-muted kd-num">${r.count} hodnocení</div>
                     </div>
                 </div>
                 <div class="pt-2.5 border-t kd-divider flex justify-between items-center">
-                    <span class="text-xs font-semibold kd-muted">Moje hodnocení</span>
+                    <span class="kd-meta font-medium kd-muted">Moje hodnocení</span>
                     <div class="flex items-center">${stars}</div>
                 </div>
             </div>`;

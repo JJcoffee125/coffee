@@ -76,13 +76,13 @@
     function getVisibilityMeta(vis) {
         if (vis === 'public') {
             return {
-                icon: '<svg class="w-3.5 h-3.5 kd-botanical-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+                icon: '<svg class="w-3.5 h-3.5 kd-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
                 label: 'Veřejné'
             };
         }
         if (vis === 'friends') {
             return {
-                icon: '<svg class="w-3.5 h-3.5 kd-accent-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+                icon: '<svg class="w-3.5 h-3.5 kd-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
                 label: 'Sledovaní'
             };
         }
@@ -95,25 +95,24 @@
     function updateSatisfactionVisual(sliderEl, badgeId) {
         if (!sliderEl) return;
         const val = Number(sliderEl.value ?? 50);
-        sliderEl.style.accentColor = val >= 70 ? 'var(--kd-botanical)' : (val <= 30 ? 'var(--kd-danger)' : 'var(--kd-accent)');
         if (badgeId) {
             const badgeEl = document.getElementById(badgeId);
             if (badgeEl) {
                 if (val >= 80) {
                     badgeEl.innerText = 'Výborné';
-                    badgeEl.className = 'kd-pill kd-pill-botanical';
+                    badgeEl.className = 'kd-meta font-medium kd-positive-text';
                 } else if (val >= 60) {
                     badgeEl.innerText = 'Dobré';
-                    badgeEl.className = 'kd-pill kd-pill-botanical';
+                    badgeEl.className = 'kd-meta font-medium kd-positive-text';
                 } else if (val >= 40) {
                     badgeEl.innerText = 'V normě';
-                    badgeEl.className = 'kd-pill kd-pill-muted';
+                    badgeEl.className = 'kd-meta font-medium kd-muted';
                 } else if (val >= 20) {
                     badgeEl.innerText = 'Slabší';
-                    badgeEl.className = 'kd-pill kd-pill-accent';
+                    badgeEl.className = 'kd-meta font-medium kd-accent-text';
                 } else {
                     badgeEl.innerText = 'Nezdařené';
-                    badgeEl.className = 'kd-pill kd-pill-danger';
+                    badgeEl.className = 'kd-meta font-medium kd-danger-text';
                 }
             }
         }
@@ -136,7 +135,7 @@
             el.src = safe;
             el.classList.remove('hidden');
         } else {
-            el.innerHTML = `<img src="${esc(safe)}" alt="Náhled fotografie" class="w-full max-h-40 object-cover rounded-lg border border-slate-200">`;
+            el.innerHTML = `<img src="${esc(safe)}" alt="Náhled fotografie" class="w-full max-h-40 object-cover rounded-lg border kd-divider">`;
             el.classList.remove('hidden');
         }
     }
@@ -225,14 +224,14 @@
             const eRight = `${60 + ea * 4},60`;
             const eBottom = `60,${60 + es * 4}`;
             const eLeft = `${60 - ebd * 4},60`;
-            expectedPolygon = `<polygon points="${eTop} ${eRight} ${eBottom} ${eLeft}" fill="none" stroke="var(--kd-botanical)" stroke-width="1.5" stroke-dasharray="3,2"/>`;
+            expectedPolygon = `<polygon points="${eTop} ${eRight} ${eBottom} ${eLeft}" fill="none" stroke="var(--kd-muted)" stroke-width="1.4" stroke-dasharray="3,2"/>`;
         }
 
-        const svg = `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto" aria-label="Radarový graf chuti"><polygon points="60,20 100,60 60,100 20,60" fill="none" stroke="var(--kd-border)" stroke-width="1"/><polygon points="60,36 84,60 60,84 36,60" fill="none" stroke="var(--kd-border)" stroke-width="1"/><line x1="60" y1="20" x2="60" y2="100" stroke="var(--kd-border)" stroke-width="1"/><line x1="20" y1="60" x2="100" y2="60" stroke="var(--kd-border)" stroke-width="1"/>${expectedPolygon}<polygon points="${ptTop} ${ptRight} ${ptBottom} ${ptLeft}" fill="var(--kd-accent)" fill-opacity="0.24" stroke="var(--kd-accent)" stroke-width="1.8"/><text x="60" y="13" font-size="11" font-weight="600" text-anchor="middle" fill="var(--kd-muted)">H</text><text x="110" y="64" font-size="11" font-weight="600" text-anchor="middle" fill="var(--kd-muted)">A</text><text x="60" y="114" font-size="11" font-weight="600" text-anchor="middle" fill="var(--kd-muted)">S</text><text x="10" y="64" font-size="11" font-weight="600" text-anchor="middle" fill="var(--kd-muted)">T</text></svg>`;
+        const svg = `<svg viewBox="0 0 120 120" class="w-24 h-24 mx-auto" aria-label="Radarový graf chuti"><polygon points="60,20 100,60 60,100 20,60" fill="none" stroke="var(--kd-border)" stroke-width="1"/><polygon points="60,36 84,60 60,84 36,60" fill="none" stroke="var(--kd-border)" stroke-width="1"/><line x1="60" y1="20" x2="60" y2="100" stroke="var(--kd-border)" stroke-width="1"/><line x1="20" y1="60" x2="100" y2="60" stroke="var(--kd-border)" stroke-width="1"/>${expectedPolygon}<polygon points="${ptTop} ${ptRight} ${ptBottom} ${ptLeft}" fill="var(--kd-accent)" fill-opacity="0.16" stroke="var(--kd-accent)" stroke-width="1.6"/><text x="60" y="13" font-size="11" font-weight="600" text-anchor="middle" fill="var(--kd-muted)">H</text><text x="110" y="64" font-size="11" font-weight="600" text-anchor="middle" fill="var(--kd-muted)">A</text><text x="60" y="114" font-size="11" font-weight="600" text-anchor="middle" fill="var(--kd-muted)">S</text><text x="10" y="64" font-size="11" font-weight="600" text-anchor="middle" fill="var(--kd-muted)">T</text></svg>`;
 
         if (!hasExpected) return svg;
 
-        return `<div class="inline-flex flex-col items-end">${svg}<div class="flex items-center gap-3 text-xs kd-muted mt-1"><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full inline-block" style="background-color: var(--kd-accent);"></span>Skutečnost</span><span class="inline-flex items-center gap-1"><span class="w-2.5 border-t-2 border-dashed inline-block" style="border-color: var(--kd-botanical);"></span>Profil zrna</span></div></div>`;
+        return `<div class="inline-flex flex-col items-end">${svg}<div class="flex items-center gap-3 kd-meta kd-muted mt-1"><span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full inline-block" style="background-color: var(--kd-accent);"></span>Skutečnost</span><span class="inline-flex items-center gap-1"><span class="w-2.5 border-t-2 border-dashed inline-block" style="border-color: var(--kd-muted);"></span>Zrno</span></div></div>`;
     };
 
     KD.analyzeFlavorProfile = function (b, a, s, bd) {
@@ -241,15 +240,15 @@
         const sv = Number(s ?? 5);
         const bdv = Number(bd ?? 5);
 
-        if (bv >= 8 && sv <= 4) return { name: 'Hořký extrém', icon: '', style: 'kd-pill kd-pill-danger' };
-        if (bdv <= 3 && av >= 6 && sv <= 4) return { name: 'Vodová podextrakce', icon: '', style: 'kd-pill kd-pill-muted' };
-        if (av >= 8 && sv >= 6 && bdv <= 6) return { name: 'Ovocná bomba', icon: '', style: 'kd-pill kd-pill-accent' };
-        if (bdv <= 4 && av >= 7 && bv <= 3) return { name: 'Lehký čajový profil', icon: '', style: 'kd-pill kd-pill-botanical' };
-        if (bdv >= 8 && bv >= 6 && av <= 3) return { name: 'Hutné espresso', icon: '', style: 'kd-pill kd-pill-accent' };
-        if (sv >= 7 && bdv >= 6 && av <= 5) return { name: 'Čokoládové pohlazení', icon: '', style: 'kd-pill kd-pill-accent' };
-        if (bdv >= 7 && bv >= 5 && sv >= 5) return { name: 'Plný a výrazný profil', icon: '', style: 'kd-pill kd-pill-accent' };
-        if (sv >= 7 && av >= 5 && bv <= 5) return { name: 'Sladká harmonie', icon: '', style: 'kd-pill kd-pill-botanical' };
-        return { name: 'Vyvážený standard', icon: '', style: 'kd-pill kd-pill-muted' };
+        if (bv >= 8 && sv <= 4) return { name: 'Hořký extrém', icon: '', style: 'kd-meta font-medium kd-danger-text' };
+        if (bdv <= 3 && av >= 6 && sv <= 4) return { name: 'Vodová podextrakce', icon: '', style: 'kd-meta font-medium kd-muted' };
+        if (av >= 8 && sv >= 6 && bdv <= 6) return { name: 'Výrazně ovocná', icon: '', style: 'kd-meta font-medium kd-accent-text' };
+        if (bdv <= 4 && av >= 7 && bv <= 3) return { name: 'Lehký čajový profil', icon: '', style: 'kd-meta font-medium kd-positive-text' };
+        if (bdv >= 8 && bv >= 6 && av <= 3) return { name: 'Hutné espresso', icon: '', style: 'kd-meta font-medium kd-text' };
+        if (sv >= 7 && bdv >= 6 && av <= 5) return { name: 'Sladký čokoládový profil', icon: '', style: 'kd-meta font-medium kd-text' };
+        if (bdv >= 7 && bv >= 5 && sv >= 5) return { name: 'Plný a výrazný profil', icon: '', style: 'kd-meta font-medium kd-text' };
+        if (sv >= 7 && av >= 5 && bv <= 5) return { name: 'Sladký a vyvážený profil', icon: '', style: 'kd-meta font-medium kd-positive-text' };
+        return { name: 'Vyvážený profil', icon: '', style: 'kd-meta font-medium kd-muted' };
     };
 
     // --- FILTERS ---
@@ -353,7 +352,7 @@
         });
 
         if (!filtered.length) {
-            list.innerHTML = '<div class="kd-card p-6 text-center text-sm kd-muted">Žádné záznamy extrakcí.</div>';
+            list.innerHTML = '<div class="kd-card p-6 text-center kd-body kd-muted">Žádné záznamy extrakcí.</div>';
             return;
         }
 
@@ -375,7 +374,7 @@
             const targetOutNum = (Number(l.doseIn) || 0) * (Number(l.ratio) || 0);
             const hasActualOut = l.actualOut != null && l.actualOut !== '' && !isNaN(Number(l.actualOut));
             const outDisplay = hasActualOut ? Number(l.actualOut).toFixed(1) : targetOutNum.toFixed(1);
-            const satPillClass = sat >= 70 ? 'kd-pill-botanical' : (sat <= 30 ? 'kd-pill-danger' : 'kd-pill-accent');
+            const satToneClass = sat >= 70 ? 'kd-positive-text' : (sat <= 30 ? 'kd-danger-text' : 'kd-text');
 
             const dialInParts = [
                 `${esc(l.method || 'Metoda')}`,
@@ -391,35 +390,35 @@
             }
 
             return `
-            <div class="kd-card p-4 space-y-3">
-                <div class="flex justify-between items-start gap-2">
+            <div class="kd-card p-4 sm:p-5 space-y-3">
+                <div class="flex justify-between items-start gap-3">
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5">
                             <span title="${esc(vis.label)}" class="shrink-0 flex items-center">${vis.icon}</span>
-                            <h3 class="kd-serif font-bold text-base truncate">${esc(c.name)}</h3>
+                            <h3 class="text-[16px] font-semibold truncate">${esc(c.name)}</h3>
                         </div>
-                        <div class="text-xs kd-muted truncate mt-0.5">${esc(c.roaster)}</div>
+                        <div class="kd-meta kd-muted truncate mt-0.5">${esc(c.roaster)}</div>
                     </div>
-                    <span class="kd-pill ${satPillClass} kd-num shrink-0">${sat} %</span>
+                    <span class="text-[16px] font-semibold kd-num shrink-0 ${satToneClass}">${sat} %</span>
                 </div>
 
-                <div class="text-xs kd-muted kd-num leading-relaxed">${dialInParts.join(' · ')}</div>
+                <div class="kd-meta kd-muted kd-num leading-relaxed">${dialInParts.join(' · ')}</div>
 
                 ${safePhoto ? `<div><img src="${esc(safePhoto)}" alt="Foto přípravy" class="w-full max-h-44 object-cover rounded-xl border kd-divider"></div>` : ''}
 
                 <div class="flex items-center justify-between gap-3 pt-1">
-                    <div class="flex-1 min-w-0 space-y-2">
-                        <div><span class="${profile.style}">${esc(profile.name)}</span></div>
-                        ${l.notes ? `<p class="text-xs leading-relaxed">${esc(l.notes)}</p>` : ''}
+                    <div class="flex-1 min-w-0 space-y-1.5">
+                        <div class="${profile.style}">${esc(profile.name)}</div>
+                        ${l.notes ? `<p class="kd-body leading-relaxed">${esc(l.notes)}</p>` : ''}
                     </div>
                     <div class="shrink-0">${KD.generateRadarChart(bVal, aVal, sVal, bdVal, matchedCoffee)}</div>
                 </div>
 
-                <div class="pt-2.5 border-t kd-divider flex justify-between items-center text-xs kd-muted gap-2">
+                <div class="pt-2.5 border-t kd-divider flex justify-between items-center kd-meta kd-muted gap-2">
                     <span class="truncate kd-num">${esc(l.date)}</span>
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="KD.repeatBrewById(${Number(l.id)})" class="kd-btn kd-btn-accent-soft font-semibold px-2.5 py-1 rounded-lg">Zopakovat</button>
-                        <button type="button" onclick="KD.openEditBrew(${Number(l.id)})" class="kd-btn kd-btn-soft p-1.5 rounded-lg" title="Upravit" aria-label="Upravit">
+                        <button type="button" onclick="KD.repeatBrewById(${Number(l.id)})" class="kd-btn kd-btn-accent-soft font-medium px-2.5 py-1 rounded-lg kd-meta">Zopakovat</button>
+                        <button type="button" onclick="KD.openEditBrew(${Number(l.id)})" class="kd-btn kd-btn-ghost p-1.5 rounded-lg" title="Upravit" aria-label="Upravit">
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                         </button>
                         <button type="button" onclick="KD.deleteBrew(${Number(l.id)})" class="kd-btn kd-btn-danger-soft p-1.5 rounded-lg" title="Smazat" aria-label="Smazat">
@@ -596,13 +595,13 @@
             destroyAllMaps();
             secBrews.classList.remove('hidden');
             secCons.classList.add('hidden');
-            btnBrews.className = 'kd-seg-btn kd-seg-btn-active w-1/2 text-center py-2 text-xs';
-            btnCons.className = 'kd-seg-btn w-1/2 text-center py-2 text-xs';
+            btnBrews.className = 'kd-seg-btn kd-seg-btn-active w-1/2 text-center py-2 kd-meta';
+            btnCons.className = 'kd-seg-btn w-1/2 text-center py-2 kd-meta';
         } else {
             secCons.classList.remove('hidden');
             secBrews.classList.add('hidden');
-            btnCons.className = 'kd-seg-btn kd-seg-btn-active w-1/2 text-center py-2 text-xs';
-            btnBrews.className = 'kd-seg-btn w-1/2 text-center py-2 text-xs';
+            btnCons.className = 'kd-seg-btn kd-seg-btn-active w-1/2 text-center py-2 kd-meta';
+            btnBrews.className = 'kd-seg-btn w-1/2 text-center py-2 kd-meta';
             KD.renderConsumed();
         }
     };
@@ -630,8 +629,8 @@
         const listEl = document.getElementById('consumedLogList');
         const mapEl = document.getElementById('allCafesMapContainer');
 
-        const activeCls = 'kd-seg-btn kd-seg-btn-active w-1/2 py-1.5 text-xs';
-        const idleCls = 'kd-seg-btn w-1/2 py-1.5 text-xs';
+        const activeCls = 'kd-seg-btn kd-seg-btn-active w-1/2 py-1.5 kd-meta';
+        const idleCls = 'kd-seg-btn w-1/2 py-1.5 kd-meta';
 
         if (consumedViewMode === 'map') {
             if (btnList) btnList.className = idleCls;
@@ -674,8 +673,8 @@
             const bounds = [];
             geoItems.forEach((l) => {
                 const sat = Number(l.satisfaction ?? 50);
-                const strokeColor = sat >= 70 ? '#23533D' : sat <= 30 ? '#8E2929' : '#9C4B20';
-                const fillColor = sat >= 70 ? '#2D6A4F' : sat <= 30 ? '#B83B3B' : '#B85D2B';
+                const strokeColor = sat >= 70 ? '#2E5244' : sat <= 30 ? '#842E2E' : '#70472D';
+                const fillColor = sat >= 70 ? '#3D6B59' : sat <= 30 ? '#A63D3D' : '#8A5A3B';
                 const priceLine = l.price != null && l.price !== '' && !isNaN(Number(l.price))
                     ? `<div><strong>Cena:</strong> ${Number(l.price)} Kč</div>`
                     : '';
@@ -750,11 +749,11 @@
         list.innerHTML = '';
 
         if (!getConsumed().length) {
-            list.innerHTML = '<div class="kd-card p-6 text-center text-sm kd-muted">Žádné záznamy o kávě z venku.</div>';
+            list.innerHTML = '<div class="kd-card p-6 text-center kd-body kd-muted">Zatím žádné záznamy z kaváren.</div>';
             return;
         }
         if (!filtered.length) {
-            list.innerHTML = '<div class="kd-card p-6 text-center text-sm kd-muted">Žádné záznamy neodpovídají filtru.</div>';
+            list.innerHTML = '<div class="kd-card p-6 text-center kd-body kd-muted">Žádné záznamy neodpovídají filtru.</div>';
             return;
         }
 
@@ -769,40 +768,40 @@
             const safePhoto = sanitizeImageSrc(l.photo);
             const hasCoords = typeof l.lat === 'number' && typeof l.lon === 'number' && !isNaN(l.lat) && !isNaN(l.lon);
             const hasPrice = l.price != null && l.price !== '' && !isNaN(Number(l.price));
-            const satPillClass = sat >= 70 ? 'kd-pill-botanical' : (sat <= 30 ? 'kd-pill-danger' : 'kd-pill-accent');
+            const satToneClass = sat >= 70 ? 'kd-positive-text' : (sat <= 30 ? 'kd-danger-text' : 'kd-text');
 
             return `
-            <div class="kd-card p-4 space-y-3">
-                <div class="flex justify-between items-start gap-2">
+            <div class="kd-card p-4 sm:p-5 space-y-3">
+                <div class="flex justify-between items-start gap-3">
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5">
                             <span title="${esc(vis.label)}" class="shrink-0 flex items-center">${vis.icon}</span>
-                            <h3 class="kd-serif font-bold text-base truncate">${esc(l.type)}</h3>
+                            <h3 class="text-[16px] font-semibold truncate">${esc(l.type)}</h3>
                         </div>
-                        <div class="text-xs kd-muted flex items-center gap-1 mt-0.5 truncate">
-                            <svg class="w-3.5 h-3.5 shrink-0 kd-botanical-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                        <div class="kd-meta kd-muted flex items-center gap-1 mt-0.5 truncate">
+                            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
                             <span class="truncate">${esc(l.location)}</span>
                             ${hasPrice ? `<span class="kd-num">· ${Number(l.price)} Kč</span>` : ''}
                         </div>
                     </div>
-                    <span class="kd-pill ${satPillClass} kd-num shrink-0">${sat} %</span>
+                    <span class="text-[16px] font-semibold kd-num shrink-0 ${satToneClass}">${sat} %</span>
                 </div>
 
-                ${hasCoords ? `<button type="button" onclick="KD.toggleMap(${Number(l.id)}, ${Number(l.lat)}, ${Number(l.lon)})" class="kd-btn kd-btn-soft text-xs px-2.5 py-1 rounded-lg font-semibold">Zobrazit na mapě</button><div id="archiveMap-${Number(l.id)}" class="w-full h-32 rounded-xl hidden z-0 relative border kd-divider"></div>` : ''}
+                ${hasCoords ? `<button type="button" onclick="KD.toggleMap(${Number(l.id)}, ${Number(l.lat)}, ${Number(l.lon)})" class="kd-btn kd-btn-soft kd-meta px-2.5 py-1 rounded-lg font-medium">Zobrazit na mapě</button><div id="archiveMap-${Number(l.id)}" class="w-full h-32 rounded-xl hidden z-0 relative border kd-divider"></div>` : ''}
                 ${safePhoto ? `<div><img src="${esc(safePhoto)}" alt="Foto kávy venku" class="w-full max-h-44 object-cover rounded-xl border kd-divider"></div>` : ''}
 
                 <div class="flex items-center justify-between gap-3">
-                    <div class="flex-1 min-w-0 space-y-2">
-                        <div><span class="${profile.style}">${esc(profile.name)}</span></div>
-                        ${l.notes ? `<p class="text-xs leading-relaxed">${esc(l.notes)}</p>` : ''}
+                    <div class="flex-1 min-w-0 space-y-1.5">
+                        <div class="${profile.style}">${esc(profile.name)}</div>
+                        ${l.notes ? `<p class="kd-body leading-relaxed">${esc(l.notes)}</p>` : ''}
                     </div>
                     <div class="shrink-0">${KD.generateRadarChart(bVal, aVal, sVal, bdVal)}</div>
                 </div>
 
-                <div class="pt-2.5 border-t kd-divider flex justify-between items-center text-xs kd-muted gap-2">
+                <div class="pt-2.5 border-t kd-divider flex justify-between items-center kd-meta kd-muted gap-2">
                     <span class="truncate kd-num">${esc(l.date)}</span>
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="KD.openEditConsumed(${Number(l.id)})" class="kd-btn kd-btn-soft p-1.5 rounded-lg" title="Upravit" aria-label="Upravit">
+                        <button type="button" onclick="KD.openEditConsumed(${Number(l.id)})" class="kd-btn kd-btn-ghost p-1.5 rounded-lg" title="Upravit" aria-label="Upravit">
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                         </button>
                         <button type="button" onclick="KD.deleteConsumed(${Number(l.id)})" class="kd-btn kd-btn-danger-soft p-1.5 rounded-lg" title="Smazat" aria-label="Smazat">
@@ -972,8 +971,8 @@
         const input = document.getElementById('consumedLocation');
         const mapDiv = document.getElementById('mapPreview');
         if (!navigator.geolocation) {
-            if (typeof KD.showToast === 'function') KD.showToast('Geolokace není podporována vaším prohlížečem.', 'error');
-            else alert('Geolokace není podporována vaším prohlížečem.');
+            if (typeof KD.showToast === 'function') KD.showToast('Váš prohlížeč nepodporuje geolokaci.', 'error');
+            else alert('Váš prohlížeč nepodporuje geolokaci.');
             return;
         }
         const pinSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';

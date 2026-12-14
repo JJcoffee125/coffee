@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1920, initial-scale=1.0">
+    <title>Kávový Deník: Promo video</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./stage.css">
+</head>
+<body>
+    <div id="stage" class="stage">
+        <!-- Ambient backdrop -->
+        <div id="bgGlowWarm" class="bg-glow bg-glow-warm"></div>
+        <div id="bgGlowBotanical" class="bg-glow bg-glow-botanical"></div>
+        <div class="bg-grid"></div>
+
+        <!-- Split layout -->
+        <div id="splitLayout" class="split-layout">
+            <!-- Left editorial copy -->
+            <div class="copy-col">
+                <div class="brand-lockup">
+                    <img src="/K%C3%A1vov%C3%BD%20Den%C3%AD%C4%8Dek%20Coffee%20Journal%20Logo.png" alt="Kávový Deník" class="brand-logo">
+                    <div class="brand-meta">
+                        <span class="brand-name">Kávový Deník</span>
+                        <span class="brand-sub">Osobní baristický deník a komunita</span>
+                    </div>
+                </div>
+
+                <div id="sceneContent" class="scene-content">
+                    <div class="eyebrow-row">
+                        <span id="sceneEyebrow" class="eyebrow-pill">01 / DNES</span>
+                        <span id="themeBadge" class="theme-pill hidden">Tmavý režim</span>
+                    </div>
+                    <h1 id="sceneTitle" class="scene-title">
+                        Váš osobní <span class="accent-word">baristický</span> deník
+                    </h1>
+                    <p id="sceneSubtitle" class="scene-subtitle">
+                        Otevřená zrna, denní statistiky i poslední šálky na jednom místě.
+                    </p>
+                    <div id="sceneFeatures" class="feature-pills"></div>
+                </div>
+
+                <div class="chapter-dots" aria-hidden="true">
+                    <div class="chapter-dot" data-chapter="0"><span>Dnes</span></div>
+                    <div class="chapter-dot" data-chapter="1"><span>Příprava</span></div>
+                    <div class="chapter-dot" data-chapter="2"><span>Chuť</span></div>
+                    <div class="chapter-dot" data-chapter="3"><span>Zásoby a mapa</span></div>
+                    <div class="chapter-dot" data-chapter="4"><span>Komunita</span></div>
+                </div>
+            </div>
+
+            <!-- Right phone mockup -->
+            <div class="phone-col">
+                <div id="phoneRig" class="phone-rig">
+                    <div class="phone-shadow"></div>
+                    <div class="phone-shell">
+                        <div class="hw-btn hw-mute"></div>
+                        <div class="hw-btn hw-vol-up"></div>
+                        <div class="hw-btn hw-vol-down"></div>
+                        <div class="hw-btn hw-power"></div>
+                        <div id="phoneScreen" class="phone-screen">
+                            <div id="iosStatusBar" class="ios-status-bar">
+                                <span class="ios-time">9:41</span>
+                                <div class="dynamic-island">
+                                    <span class="island-cam"></span>
+                                </div>
+                                <div class="ios-icons">
+                                    <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor" aria-hidden="true">
+                                        <rect x="0" y="7" width="2.6" height="4" rx="0.8"/>
+                                        <rect x="4" y="5" width="2.6" height="6" rx="0.8"/>
+                                        <rect x="8" y="2.5" width="2.6" height="8.5" rx="0.8"/>
+                                        <rect x="12" y="0" width="2.6" height="11" rx="0.8"/>
+                                    </svg>
+                                    <svg width="22" height="11" viewBox="0 0 22 11" fill="none" aria-hidden="true">
+                                        <rect x="0.7" y="0.7" width="18" height="9.6" rx="2.5" stroke="currentColor" stroke-width="1.2" opacity="0.5"/>
+                                        <rect x="2.2" y="2.2" width="14" height="6.6" rx="1.3" fill="currentColor"/>
+                                        <path d="M20 3.6V7.4C20.7 7.1 21.1 6.4 21.1 5.5C21.1 4.6 20.7 3.9 20 3.6Z" fill="currentColor" opacity="0.5"/>
+                                    </svg>
+                                </div>
+                            </div>
+                            <iframe id="appFrame" src="/promo-app.html" title="Kávový Deník náhled" scrolling="yes"></iframe>
+                            <div class="home-indicator-bar">
+                                <div class="home-indicator"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Outro end-card -->
+        <div id="outroOverlay" class="outro-overlay">
+            <img src="/K%C3%A1vov%C3%BD%20Den%C3%AD%C4%8Dek%20Coffee%20Journal%20Logo.png" alt="Kávový Deník" class="outro-logo">
+            <h2 class="outro-title">Kávový Deník</h2>
+            <p class="outro-tagline">Každý šálek pod kontrolou, doma i v kavárně.</p>
+            <div class="outro-pills">
+                <span class="outro-pill">Stopky a nálevy</span>
+                <span class="outro-pill">Baristické rady</span>
+                <span class="outro-pill">Zásoby zrn</span>
+                <span class="outro-pill">Mapa kaváren</span>
+                <span class="outro-pill">Komunita</span>
+            </div>
+        </div>
+
+        <!-- Bottom progress line -->
+        <div class="progress-track">
+            <div id="progressFill" class="progress-fill"></div>
+        </div>
+    </div>
+
+    <script src="./timeline.js"></script>
+</body>
+</html>
